@@ -44,17 +44,23 @@ export async function fetchCloudSave(userId: string): Promise<SaveData | null> {
   return result.save;
 }
 
+export interface SyncOnSignInResult {
+  save: SaveData;
+  synced: boolean;
+}
+
 /**
  * Upserts the player's save payload into `player_profiles`.
- * Silently degrades on offline/network failure so local gameplay never blocks.
+ * Returns `true` on success and `false` when cloud sync is disabled, userId is empty,
+ * Supabase returns an error, or a network exception occurs.
  */
 export async function pushCloudSave(
   userId: string,
   save: SaveData,
   displayName?: string | null
-): Promise<void> {
+): Promise<boolean> {
   if (!supabase || !userId) {
-    return;
+    return false;
   }
 
   try {
@@ -73,37 +79,46 @@ export async function pushCloudSave(
       payload.display_name = displayName;
     }
 
-    await supabase.from(PLAYER_PROFILES_TABLE).upsert(payload, { onConflict: 'user_id' });
+    const { error } = await supabase
+      .from(PLAYER_PROFILES_TABLE)
+      .upsert(payload, { onConflict: 'user_id' });
+    return !error;
   } catch {
     // Offline-first fallback: localStorage remains authoritative until next online sync.
+    return false;
   }
 }
 
 /**
  * Synchronizes local and cloud saves on sign-in: fetches cloud progress, merges safely
- * with local progress, pushes the merged save back to Supabase, persists locally, and
- * returns the merged save. Falls back to `localSave` if offline or cloud is disabled.
+ * with the latest local progress, persists locally, pushes the merged save back to Supabase,
+ * and returns `{ save, synced }`. Falls back to local save with `synced: false` if offline
+ * or cloud fetch/push fails.
  */
 export async function syncOnSignIn(
   localSave: SaveData,
   userId: string,
-  displayName?: string | null
-): Promise<SaveData> {
+  displayName?: string | null,
+  getLatestSave?: () => SaveData
+): Promise<SyncOnSignInResult> {
+  const resolveLocalSave = (): SaveData => (getLatestSave ? getLatestSave() : localSave);
+
   if (!supabase || !userId) {
-    return localSave;
+    return { save: resolveLocalSave(), synced: false };
   }
 
   try {
     const fetchResult = await tryFetchCloudSave(userId);
     if (!fetchResult.ok) {
-      return localSave;
+      return { save: resolveLocalSave(), synced: false };
     }
 
-    const merged = fetchResult.save ? mergeSaves(localSave, fetchResult.save) : localSave;
-    await pushCloudSave(userId, merged, displayName);
+    const latestLocal = resolveLocalSave();
+    const merged = fetchResult.save ? mergeSaves(latestLocal, fetchResult.save) : latestLocal;
     saveLocalSave(merged);
-    return merged;
+    const pushOk = await pushCloudSave(userId, merged, displayName);
+    return { save: merged, synced: pushOk };
   } catch {
-    return localSave;
+    return { save: resolveLocalSave(), synced: false };
   }
 }

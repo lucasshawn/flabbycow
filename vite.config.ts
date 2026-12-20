@@ -8,6 +8,10 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: 'autoUpdate',
+      includeAssets: ['sprites/*.png', 'icons/*.png'],
+      workbox: {
+        globPatterns: ['**/*.{js,css,html,png,svg,webmanifest}'],
+      },
       manifest: {
         name: 'Flabby Cow',
         short_name: 'Flabby Cow',

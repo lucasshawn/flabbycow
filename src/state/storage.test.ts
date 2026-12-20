@@ -253,11 +253,39 @@ describe('Supabase cloud sync offline-first fallback', () => {
   it('disables cloud when Supabase env vars are missing and falls back to local save', async () => {
     expect(isCloudEnabled()).toBe(false);
     expect(await fetchCloudSave('user-123')).toBeNull();
-    await expect(pushCloudSave('user-123', makeSave())).resolves.toBeUndefined();
+    await expect(pushCloudSave('user-123', makeSave())).resolves.toBe(false);
 
     const local = makeSave({ unlockedStage: 3, milkPints: 15 });
     const synced = await syncOnSignIn(local, 'user-123', 'Cowboy');
-    expect(synced).toEqual(local);
+    expect(synced).toEqual({ save: local, synced: false });
+  });
+
+  it('returns boolean status from pushCloudSave on success, Supabase error, empty userId, or exception', async () => {
+    const upsertMock = vi
+      .fn()
+      .mockResolvedValueOnce({ error: null })
+      .mockResolvedValueOnce({ error: new Error('upsert failed') })
+      .mockRejectedValueOnce(new Error('network crash'));
+
+    vi.resetModules();
+    vi.doMock('../cloud/supabaseClient', () => ({
+      isCloudEnabled: () => true,
+      supabase: {
+        from: () => ({
+          upsert: upsertMock,
+        }),
+      },
+    }));
+
+    const { pushCloudSave: pushOnline } = await import('../cloud/syncService');
+    const save = makeSave({ milkPints: 25 });
+
+    await expect(pushOnline('', save)).resolves.toBe(false);
+    expect(upsertMock).not.toHaveBeenCalled();
+
+    await expect(pushOnline('user-123', save, 'Rancher')).resolves.toBe(true);
+    await expect(pushOnline('user-123', save, 'Rancher')).resolves.toBe(false);
+    await expect(pushOnline('user-123', save, 'Rancher')).resolves.toBe(false);
   });
 
   it('fetches cloud save, merges with local, pushes merged, and persists locally on sign-in', async () => {
@@ -300,19 +328,89 @@ describe('Supabase cloud sync offline-first fallback', () => {
       badges: ['speed_milker'],
     });
 
-    const merged = await syncOnline(local, 'user-123', 'Rancher');
-    expect(merged.unlockedStage).toBe(5);
-    expect(merged.milkPints).toBe(50);
-    expect(merged.upgrades).toEqual({
+    const result = await syncOnline(local, 'user-123', 'Rancher');
+    expect(result.synced).toBe(true);
+    expect(result.save.unlockedStage).toBe(5);
+    expect(result.save.milkPints).toBe(50);
+    expect(result.save.upgrades).toEqual({
       wideLasso: 2,
       sleepyHay: 2,
       barnClock: 1,
       goldenUdders: 0,
     });
-    expect(merged.claimedChests).toEqual([3, 6]);
-    expect(merged.badges).toEqual(['speed_milker', 'first_roundup']);
+    expect(result.save.claimedChests).toEqual([3, 6]);
+    expect(result.save.badges).toEqual(['speed_milker', 'first_roundup']);
     expect(upsertMock).toHaveBeenCalledTimes(1);
-    expect(loadLocalSave()).toEqual(merged);
+    expect(loadLocalSave()).toEqual(result.save);
+  });
+
+  it('returns { save: merged, synced: false } when push fails after cloud fetch succeeds', async () => {
+    const cloudSave = makeSave({ unlockedStage: 4, milkPints: 40 });
+    const upsertMock = vi.fn().mockResolvedValue({ error: new Error('push failed') });
+    const maybeSingleMock = vi.fn().mockResolvedValue({
+      data: { save_data: cloudSave },
+      error: null,
+    });
+
+    vi.resetModules();
+    vi.doMock('../cloud/supabaseClient', () => ({
+      isCloudEnabled: () => true,
+      supabase: {
+        from: () => ({
+          select: () => ({
+            eq: () => ({
+              maybeSingle: maybeSingleMock,
+            }),
+          }),
+          upsert: upsertMock,
+        }),
+      },
+    }));
+
+    const { syncOnSignIn: syncPushFail } = await import('../cloud/syncService');
+    const local = makeSave({ unlockedStage: 2, milkPints: 15, clearedStages: [1] });
+
+    const result = await syncPushFail(local, 'user-123', 'Rancher');
+    expect(result.synced).toBe(false);
+    expect(result.save.unlockedStage).toBe(4);
+    expect(result.save.milkPints).toBe(40);
+    expect(result.save.clearedStages).toEqual([1]);
+    expect(loadLocalSave()).toEqual(result.save);
+  });
+
+  it('uses getLatestSave callback to preserve concurrent local progress made during sign-in fetch', async () => {
+    const cloudSave = makeSave({ unlockedStage: 2, milkPints: 10 });
+    const upsertMock = vi.fn().mockResolvedValue({ error: null });
+    let latestLocal = makeSave({ unlockedStage: 1, milkPints: 5 });
+
+    const maybeSingleMock = vi.fn().mockImplementation(async () => {
+      // Simulate player clearing stage 2 locally while cloud fetch is in flight
+      latestLocal = makeSave({ unlockedStage: 3, clearedStages: [1, 2], milkPints: 35 });
+      return { data: { save_data: cloudSave }, error: null };
+    });
+
+    vi.resetModules();
+    vi.doMock('../cloud/supabaseClient', () => ({
+      isCloudEnabled: () => true,
+      supabase: {
+        from: () => ({
+          select: () => ({
+            eq: () => ({
+              maybeSingle: maybeSingleMock,
+            }),
+          }),
+          upsert: upsertMock,
+        }),
+      },
+    }));
+
+    const { syncOnSignIn: syncConcurrent } = await import('../cloud/syncService');
+    const result = await syncConcurrent(latestLocal, 'user-123', 'Rancher', () => latestLocal);
+    expect(result.synced).toBe(true);
+    expect(result.save.unlockedStage).toBe(3);
+    expect(result.save.clearedStages).toEqual([1, 2]);
+    expect(result.save.milkPints).toBe(35);
+    expect(loadLocalSave()).toEqual(result.save);
   });
 
   it('returns local save without pushing when cloud fetch errors on sign-in', async () => {
@@ -341,7 +439,7 @@ describe('Supabase cloud sync offline-first fallback', () => {
     const local = makeSave({ unlockedStage: 4, milkPints: 30 });
 
     const result = await syncWithError(local, 'user-123', 'Rancher');
-    expect(result).toEqual(local);
+    expect(result).toEqual({ save: local, synced: false });
     expect(upsertMock).not.toHaveBeenCalled();
   });
 });

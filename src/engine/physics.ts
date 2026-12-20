@@ -82,7 +82,8 @@ function findGridFallbackPosition(
   return { x: clamp((minX + maxX) / 2, minX, maxX), y: clamp((minY + maxY) / 2, minY, maxY) };
 }
 
-function clampCowToBounds(cow: CowEntity, bounds: CorralBounds): void {
+/** Clamps a cow inside `bounds` (respecting `cow.radius`) and reflects outward velocity. */
+export function clampCowToBounds(cow: CowEntity, bounds: CorralBounds): void {
   const minX = bounds.xMin + cow.radius;
   const maxX = bounds.xMax - cow.radius;
   const minY = bounds.yMin + cow.radius;

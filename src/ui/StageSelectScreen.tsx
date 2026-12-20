@@ -12,11 +12,13 @@ import {
 import type { StageDefinition } from '../packs/types';
 import { getBottleBreakdown } from '../state/economy';
 import type { SaveData } from '../state/types';
+import type { CloudSyncStatus } from './ProfileModal';
 
 export interface StageSelectScreenProps {
   stages: StageDefinition[];
   save: SaveData;
   isSignedIn: boolean;
+  syncStatus: CloudSyncStatus;
   muted: boolean;
   onToggleMute: () => void;
   onSelectStage: (stageId: number) => void;
@@ -32,6 +34,7 @@ export function StageSelectScreen({
   stages,
   save,
   isSignedIn,
+  syncStatus,
   muted,
   onToggleMute,
   onSelectStage,
@@ -40,6 +43,13 @@ export function StageSelectScreen({
   onOpenProfile,
 }: StageSelectScreenProps) {
   const { fullBottles, remainderPints } = getBottleBreakdown(save.milkPints);
+  const profileLabel = !isSignedIn
+    ? 'Guest'
+    : syncStatus === 'syncing'
+      ? 'Syncing…'
+      : syncStatus === 'error' || syncStatus === 'local-only'
+        ? 'Offline'
+        : 'Synced';
 
   return (
     <div className="stage-select-screen">
@@ -66,7 +76,7 @@ export function StageSelectScreen({
               aria-label="Player Profile"
             >
               <User size={16} />
-              <span>{isSignedIn ? 'Synced' : 'Guest'}</span>
+              <span>{profileLabel}</span>
             </button>
           </div>
         </div>

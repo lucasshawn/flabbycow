@@ -1,5 +1,5 @@
 import { useEffect, useRef, type PointerEvent as ReactPointerEvent } from 'react';
-import { CorralEngine, type EngineStatus } from '../engine/CorralEngine';
+import { CorralEngine, type EngineSnapshot, type EngineStatus } from '../engine/CorralEngine';
 import type { PackRegistry } from '../packs/registry';
 import type { StageDefinition } from '../packs/types';
 import type { UpgradeEffects } from '../state/types';
@@ -107,9 +107,14 @@ export function CorralCanvas({
   const spritesRef = useRef<SpriteAtlas>(EMPTY_ATLAS);
   const particlesRef = useRef<PopParticle[]>([]);
   const finishedRef = useRef(false);
+  const effectsRef = useRef(effects);
   const mutedRef = useRef(muted);
   const onHudUpdateRef = useRef(onHudUpdate);
   const onStageEndRef = useRef(onStageEnd);
+
+  useEffect(() => {
+    effectsRef.current = effects;
+  }, [effects]);
 
   useEffect(() => {
     mutedRef.current = muted;
@@ -122,6 +127,30 @@ export function CorralCanvas({
   useEffect(() => {
     onStageEndRef.current = onStageEnd;
   }, [onStageEnd]);
+
+  const finishStageIfNeeded = (snapshot: EngineSnapshot) => {
+    if (
+      finishedRef.current ||
+      (snapshot.status !== 'cleared' &&
+        snapshot.status !== 'timeout' &&
+        snapshot.status !== 'suddenDeath')
+    ) {
+      return;
+    }
+
+    finishedRef.current = true;
+    if (snapshot.status === 'cleared') {
+      playClearChime(mutedRef.current);
+    } else {
+      playTimeoutSound(mutedRef.current);
+    }
+    onStageEndRef.current({
+      status: snapshot.status,
+      cowsClicked: snapshot.cowsClicked,
+      cowsRemaining: snapshot.cowsRemaining,
+      timeRemaining: snapshot.timeRemaining,
+    });
+  };
 
   useEffect(() => {
     let active = true;
@@ -152,15 +181,17 @@ export function CorralCanvas({
       canvas.width = Math.max(1, Math.round(cssWidth * dpr));
       canvas.height = Math.max(1, Math.round(cssHeight * dpr));
       layoutRef.current = layout;
+      engineRef.current?.setBounds(layout.bounds);
       return layout;
     };
 
     const initialLayout = syncCanvasSize();
     const engine = new CorralEngine(registry);
+    const activeEffects = effectsRef.current;
     engine.startStage(stage, initialLayout.bounds, {
-      extraSeconds: effects.extraSeconds,
-      tapRadiusBonus: effects.tapRadiusBonus,
-      cowSpeedMultiplier: effects.cowSpeedMultiplier,
+      extraSeconds: activeEffects.extraSeconds,
+      tapRadiusBonus: activeEffects.tapRadiusBonus,
+      cowSpeedMultiplier: activeEffects.cowSpeedMultiplier,
     });
 
     engineRef.current = engine;
@@ -214,25 +245,7 @@ export function CorralCanvas({
         });
       }
 
-      if (
-        !finishedRef.current &&
-        (snapshot.status === 'cleared' ||
-          snapshot.status === 'timeout' ||
-          snapshot.status === 'suddenDeath')
-      ) {
-        finishedRef.current = true;
-        if (snapshot.status === 'cleared') {
-          playClearChime(mutedRef.current);
-        } else {
-          playTimeoutSound(mutedRef.current);
-        }
-        onStageEndRef.current({
-          status: snapshot.status,
-          cowsClicked: snapshot.cowsClicked,
-          cowsRemaining: snapshot.cowsRemaining,
-          timeRemaining: snapshot.timeRemaining,
-        });
-      }
+      finishStageIfNeeded(snapshot);
 
       const ctx = canvas.getContext('2d');
       if (ctx) {
@@ -259,8 +272,9 @@ export function CorralCanvas({
     return () => {
       cancelAnimationFrame(rafId);
       resizeObserver?.disconnect();
+      engineRef.current = null;
     };
-  }, [registry, stage, effects, runKey]);
+  }, [registry, stage, runKey]);
 
   const handlePointerDown = (event: ReactPointerEvent<HTMLCanvasElement>) => {
     const engine = engineRef.current;
@@ -295,25 +309,7 @@ export function CorralCanvas({
       cowsRemaining: snapshot.cowsRemaining,
     });
 
-    if (
-      !finishedRef.current &&
-      (snapshot.status === 'cleared' ||
-        snapshot.status === 'timeout' ||
-        snapshot.status === 'suddenDeath')
-    ) {
-      finishedRef.current = true;
-      if (snapshot.status === 'cleared') {
-        playClearChime(mutedRef.current);
-      } else {
-        playTimeoutSound(mutedRef.current);
-      }
-      onStageEndRef.current({
-        status: snapshot.status,
-        cowsClicked: snapshot.cowsClicked,
-        cowsRemaining: snapshot.cowsRemaining,
-        timeRemaining: snapshot.timeRemaining,
-      });
-    }
+    finishStageIfNeeded(snapshot);
   };
 
   return (

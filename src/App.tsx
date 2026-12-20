@@ -98,7 +98,7 @@ export function App() {
       setSyncStatus('syncing');
       const displayName = (activeUser.user_metadata?.full_name as string | undefined) ?? null;
       void pushCloudSave(activeUser.id, nextSave, displayName)
-        .then(() => setSyncStatus('synced'))
+        .then((ok) => setSyncStatus(ok ? 'synced' : 'error'))
         .catch(() => setSyncStatus('error'));
     }
   }, []);
@@ -135,11 +135,16 @@ export function App() {
     setSyncStatus('syncing');
     const displayName = (signedInUser.user_metadata?.full_name as string | undefined) ?? null;
     try {
-      const merged = await syncOnSignIn(saveRef.current, signedInUser.id, displayName);
-      saveRef.current = merged;
-      setSave(merged);
-      saveLocalSave(merged);
-      setSyncStatus('synced');
+      const result = await syncOnSignIn(
+        saveRef.current,
+        signedInUser.id,
+        displayName,
+        () => saveRef.current
+      );
+      saveRef.current = result.save;
+      setSave(result.save);
+      saveLocalSave(result.save);
+      setSyncStatus(result.synced ? 'synced' : 'error');
     } catch {
       setSyncStatus('error');
     }
@@ -392,6 +397,7 @@ export function App() {
           stages={ALL_STAGES}
           save={save}
           isSignedIn={Boolean(user)}
+          syncStatus={syncStatus}
           muted={muted}
           onToggleMute={toggleMute}
           onSelectStage={startStage}

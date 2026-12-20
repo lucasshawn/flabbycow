@@ -1,4 +1,4 @@
-import { findTappedCow, spawnNonOverlappingCows, stepCows } from './physics';
+import { clampCowToBounds, findTappedCow, spawnNonOverlappingCows, stepCows } from './physics';
 import type { CorralBounds, CowEntity, CowSpawnSpec, Vec2 } from './types';
 import type { PackRegistry } from '../packs/registry';
 import type { PackHookContext, StageDefinition, TapOutcome } from '../packs/types';
@@ -91,6 +91,14 @@ export class CorralEngine {
     }));
 
     this.cows = spawnNonOverlappingCows(specs, this.bounds, rng);
+  }
+
+  /** Updates corral bounds during active play and clamps all cows inside the new bounds. */
+  setBounds(bounds: CorralBounds): void {
+    this.bounds = { ...bounds };
+    for (const cow of this.cows) {
+      clampCowToBounds(cow, this.bounds);
+    }
   }
 
   /** Advances the countdown timer, pack `onTick` hooks, and cow physics by `dt` seconds. */

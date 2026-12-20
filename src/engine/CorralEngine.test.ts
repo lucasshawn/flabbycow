@@ -311,4 +311,35 @@ describe('CorralEngine', () => {
     expect(engine.getSnapshot().status).toBe('cleared');
     expect(engine.getSnapshot().cowsClicked).toBe(1);
   });
+
+  it('updates corral bounds via setBounds and clamps active cows inside the new bounds', () => {
+    const registry = new PackRegistry();
+    registry.registerPack(corePack);
+    const engine = new CorralEngine(registry);
+
+    engine.startStage(
+      registry.getStage(1)!,
+      { xMin: 0, xMax: 390, yMin: 0, yMax: 500 },
+      { extraSeconds: 0, tapRadiusBonus: 1, cowSpeedMultiplier: 1 },
+      createDeterministicRng(13)
+    );
+
+    const smallerBounds: CorralBounds = { xMin: 50, xMax: 240, yMin: 60, yMax: 300 };
+    engine.setBounds(smallerBounds);
+
+    for (const cow of engine.getSnapshot().cows) {
+      expect(cow.x).toBeGreaterThanOrEqual(smallerBounds.xMin + cow.radius);
+      expect(cow.x).toBeLessThanOrEqual(smallerBounds.xMax - cow.radius);
+      expect(cow.y).toBeGreaterThanOrEqual(smallerBounds.yMin + cow.radius);
+      expect(cow.y).toBeLessThanOrEqual(smallerBounds.yMax - cow.radius);
+    }
+
+    engine.update(0.25, createDeterministicRng(13));
+    for (const cow of engine.getSnapshot().cows) {
+      expect(cow.x).toBeGreaterThanOrEqual(smallerBounds.xMin + cow.radius);
+      expect(cow.x).toBeLessThanOrEqual(smallerBounds.xMax - cow.radius);
+      expect(cow.y).toBeGreaterThanOrEqual(smallerBounds.yMin + cow.radius);
+      expect(cow.y).toBeLessThanOrEqual(smallerBounds.yMax - cow.radius);
+    }
+  });
 });

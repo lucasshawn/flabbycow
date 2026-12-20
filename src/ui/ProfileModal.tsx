@@ -34,12 +34,20 @@ export function ProfileModal({
     }
     setBusy(true);
     setFeedback(null);
-    const { error } = await supabase.auth.signInWithOAuth({
-      provider: 'google',
-      options: { redirectTo: window.location.origin },
-    });
-    if (error) {
-      setFeedback({ kind: 'err', text: error.message });
+    try {
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider: 'google',
+        options: { redirectTo: window.location.origin },
+      });
+      if (error) {
+        setFeedback({ kind: 'err', text: error.message });
+      }
+    } catch (err) {
+      setFeedback({
+        kind: 'err',
+        text: err instanceof Error ? err.message : 'Unable to sign in with Google.',
+      });
+    } finally {
       setBusy(false);
     }
   };
@@ -51,18 +59,26 @@ export function ProfileModal({
     }
     setBusy(true);
     setFeedback(null);
-    const { error } = await supabase.auth.signInWithOtp({
-      email: email.trim(),
-      options: { emailRedirectTo: window.location.origin },
-    });
-    setBusy(false);
-    if (error) {
-      setFeedback({ kind: 'err', text: error.message });
-    } else {
-      setFeedback({
-        kind: 'ok',
-        text: 'Magic link sent! Check your email inbox to finish signing in.',
+    try {
+      const { error } = await supabase.auth.signInWithOtp({
+        email: email.trim(),
+        options: { emailRedirectTo: window.location.origin },
       });
+      if (error) {
+        setFeedback({ kind: 'err', text: error.message });
+      } else {
+        setFeedback({
+          kind: 'ok',
+          text: 'Magic link sent! Check your email inbox to finish signing in.',
+        });
+      }
+    } catch (err) {
+      setFeedback({
+        kind: 'err',
+        text: err instanceof Error ? err.message : 'Unable to send magic link.',
+      });
+    } finally {
+      setBusy(false);
     }
   };
 
@@ -72,12 +88,20 @@ export function ProfileModal({
     }
     setBusy(true);
     setFeedback(null);
-    const { error } = await supabase.auth.signOut();
-    setBusy(false);
-    if (error) {
-      setFeedback({ kind: 'err', text: error.message });
-    } else {
-      setFeedback({ kind: 'ok', text: 'Signed out. Progress remains saved locally.' });
+    try {
+      const { error } = await supabase.auth.signOut();
+      if (error) {
+        setFeedback({ kind: 'err', text: error.message });
+      } else {
+        setFeedback({ kind: 'ok', text: 'Signed out. Progress remains saved locally.' });
+      }
+    } catch (err) {
+      setFeedback({
+        kind: 'err',
+        text: err instanceof Error ? err.message : 'Unable to sign out.',
+      });
+    } finally {
+      setBusy(false);
     }
   };
 
