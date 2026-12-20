@@ -8,6 +8,7 @@ import {
   computeStageOutcome,
   getUpgradeCostBottles,
   getUpgradeEffects,
+  getDairyVolumeBreakdown,
   purchaseUpgrade,
 } from './economy';
 import { applyDailyStreak } from './streaks';
@@ -36,8 +37,14 @@ function makeSave(overrides: Partial<SaveData> = {}): SaveData {
 }
 
 describe('milk economy & stage outcomes', () => {
-  it('uses 5 pints per milk bottle', () => {
-    expect(PINTS_PER_BOTTLE).toBe(5);
+  it('uses 8 pints per gallon jar (1 gal = 4 qt = 8 pt)', () => {
+    expect(PINTS_PER_BOTTLE).toBe(8);
+    expect(getDairyVolumeBreakdown(11)).toEqual({
+      gallons: 1,
+      quarts: 1,
+      pints: 1,
+      remainderPints: 3,
+    });
   });
 
   it('computes cleared stage outcome with time bonus and golden udders level 0', () => {
@@ -163,17 +170,17 @@ describe('Barn Shop upgrades', () => {
     expect(upgraded.milkYieldMultiplier).toBeCloseTo(1.3);
   });
 
-  it('purchases upgrade, deducts costBottles * 5 pints, and rejects insufficient milk or max level', () => {
-    const save = makeSave({ milkPints: 15 });
+  it('purchases upgrade, deducts costBottles * 8 pints, and rejects insufficient milk or max level', () => {
+    const save = makeSave({ milkPints: 24 });
     const first = purchaseUpgrade(save, 'wideLasso');
 
     expect(first.purchased).toBe(true);
     expect(first.costBottles).toBe(2);
-    expect(first.save.milkPints).toBe(5); // 15 - 2*5
+    expect(first.save.milkPints).toBe(8); // 24 - 2*8
     expect(first.save.upgrades.wideLasso).toBe(1);
-    expect(save.milkPints).toBe(15); // immutable
+    expect(save.milkPints).toBe(24); // immutable
 
-    // Level 1 -> 2 costs 4 bottles (20 pints); only 5 pints left
+    // Level 1 -> 2 costs 4 gallons (32 pints); only 8 pints left
     const insufficient = purchaseUpgrade(first.save, 'wideLasso');
     expect(insufficient.purchased).toBe(false);
     expect(insufficient.save).toBe(first.save);
@@ -189,14 +196,14 @@ describe('Barn Shop upgrades', () => {
 });
 
 describe('Daily Streaks', () => {
-  it('starts streak at 1 on first play and awards 1 bottle (5 pints)', () => {
+  it('starts streak at 1 on first play and awards 1 gallon (8 pints)', () => {
     const save = makeSave();
     const res = applyDailyStreak(save, '2026-12-19');
 
     expect(res.awardedBottles).toBe(1);
     expect(res.save.streakCount).toBe(1);
     expect(res.save.lastPlayedDate).toBe('2026-12-19');
-    expect(res.save.milkPints).toBe(5);
+    expect(res.save.milkPints).toBe(8);
   });
 
   it('is a no-op on the same day', () => {
@@ -221,12 +228,12 @@ describe('Daily Streaks', () => {
     const day5 = applyDailyStreak(day1, '2027-01-01');
     expect(day5.awardedBottles).toBe(5);
     expect(day5.save.streakCount).toBe(5);
-    expect(day5.save.milkPints).toBe(25);
+    expect(day5.save.milkPints).toBe(40);
 
     const day6 = applyDailyStreak(day5.save, '2027-01-02');
     expect(day6.awardedBottles).toBe(5);
     expect(day6.save.streakCount).toBe(6);
-    expect(day6.save.milkPints).toBe(50);
+    expect(day6.save.milkPints).toBe(80);
   });
 
   it('resets streak to 1 when a day is missed', () => {
@@ -240,7 +247,7 @@ describe('Daily Streaks', () => {
     expect(res.awardedBottles).toBe(1);
     expect(res.save.streakCount).toBe(1);
     expect(res.save.lastPlayedDate).toBe('2026-12-19');
-    expect(res.save.milkPints).toBe(15);
+    expect(res.save.milkPints).toBe(18);
   });
 });
 
@@ -256,14 +263,14 @@ describe('Bonus Chests', () => {
     const claimed3 = claimChest(save, 3, () => 0);
     expect(claimed3.claimed).toBe(true);
     expect(claimed3.awardedBottles).toBe(3);
-    expect(claimed3.save.milkPints).toBe(15);
+    expect(claimed3.save.milkPints).toBe(24);
     expect(claimed3.save.claimedChests).toContain(3);
     expect(isChestEligible(claimed3.save, 3)).toBe(false);
 
     const duplicate = claimChest(claimed3.save, 3, () => 0.9);
     expect(duplicate.claimed).toBe(false);
     expect(duplicate.awardedBottles).toBe(0);
-    expect(duplicate.save.milkPints).toBe(15);
+    expect(duplicate.save.milkPints).toBe(24);
   });
 
   it('awards 3..6 bottles for stages 3/6/9 and 10 bottles for stage 10', () => {
@@ -276,7 +283,7 @@ describe('Bonus Chests', () => {
     const res10 = claimChest(makeSave(), 10);
     expect(res10.claimed).toBe(true);
     expect(res10.awardedBottles).toBe(10);
-    expect(res10.save.milkPints).toBe(50);
+    expect(res10.save.milkPints).toBe(80);
   });
 });
 

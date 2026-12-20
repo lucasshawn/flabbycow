@@ -13,6 +13,7 @@ import type { StageDefinition } from '../packs/types';
 import { BADGE_DEFINITIONS } from '../state/badges';
 import { CHEST_STAGE_IDS } from '../state/chests';
 import type { SaveData } from '../state/types';
+import { MilkMeasure } from './MilkMeasure';
 import type { CloudSyncStatus } from './ProfileModal';
 
 export interface StageSelectScreenProps {
@@ -93,7 +94,6 @@ export function StageSelectScreen({
   onOpenProfile,
 }: StageSelectScreenProps) {
   const mapScrollRef = useRef<HTMLDivElement | null>(null);
-  const bottlesDisplay = (save.milkPints / 5).toFixed(1).replace(/\.0$/, '');
   const profileLabel = !isSignedIn
     ? 'Guest'
     : syncStatus === 'syncing'
@@ -147,8 +147,7 @@ export function StageSelectScreen({
 
         <div className="meta-strip">
           <div className="milk-bank-pill" aria-label="Milk Bank">
-            <span>{bottlesDisplay} ×</span>
-            <img src="/sprites/milk-bottle.png" alt="milk bottles" />
+            <MilkMeasure pints={save.milkPints} />
           </div>
 
           <div className="streak-pill" aria-label="Daily Streak">

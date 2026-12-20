@@ -975,16 +975,30 @@ textarea {
   color: #991b1b;
 }
 
-.milk-amount-inline {
+.milk-measure {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 6px;
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
-.inline-bottle-icon {
-  width: 16px;
-  height: 16px;
+.milk-unit {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.bottle-icon-lg {
+  width: 21px;
+  height: 21px;
+  image-rendering: pixelated;
+  vertical-align: middle;
+}
+
+.bottle-icon-sm {
+  width: 13px;
+  height: 13px;
   image-rendering: pixelated;
   vertical-align: middle;
 }

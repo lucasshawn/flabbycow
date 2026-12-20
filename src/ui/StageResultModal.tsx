@@ -1,8 +1,8 @@
 import { ArrowRight, Award, Hourglass, Map as MapIcon, RotateCcw } from 'lucide-react';
 import type { EngineStatus } from '../engine/CorralEngine';
 import { BADGE_DEFINITIONS } from '../state/badges';
-import { PINTS_PER_BOTTLE } from '../state/economy';
 import type { BadgeId, StageOutcome } from '../state/types';
+import { MilkMeasure } from './MilkMeasure';
 
 export interface StageResultModalProps {
   stageId: number;
@@ -19,23 +19,7 @@ export interface StageResultModalProps {
   onBackToMap: () => void;
 }
 
-function formatBottles(pints: number): string {
-  return (pints / PINTS_PER_BOTTLE).toFixed(1).replace(/\.0$/, '');
-}
-
-function BottleAmount({ prefix = '', pints }: { prefix?: string; pints: number }) {
-  return (
-    <span className="milk-amount-inline">
-      <span>
-        {prefix}
-        {formatBottles(pints)} ×
-      </span>
-      <img src="/sprites/milk-bottle.png" alt="bottle" className="inline-bottle-icon" />
-    </span>
-  );
-}
-
-/** End-of-stage summary modal showing milk earnings, penalty, nerd stats, new badges, and navigation. */
+/** End-of-stage summary modal showing milk earnings, penalty, Dairy Diary, new badges, and navigation. */
 export function StageResultModal({
   stageId,
   stageName,
@@ -90,40 +74,40 @@ export function StageResultModal({
           <div className="outcome-summary">
             <div className="outcome-row">
               <span>Milk Earned</span>
-              <BottleAmount prefix="+" pints={outcome.clickedPints} />
+              <MilkMeasure prefix="+" pints={outcome.clickedPints} />
             </div>
 
             {outcome.cleared && (
               <div className="outcome-row bonus">
                 <span>Time Bonus</span>
-                <BottleAmount prefix="+" pints={outcome.timeBonusPints} />
+                <MilkMeasure prefix="+" pints={outcome.timeBonusPints} />
               </div>
             )}
 
             {!outcome.cleared && (
               <div className="outcome-row poured">
                 <span>Milk Penalty</span>
-                <BottleAmount prefix="-" pints={outcome.pouredOutPints} />
+                <MilkMeasure prefix="-" pints={outcome.pouredOutPints} />
               </div>
             )}
 
             {outcome.accuracyBonusPints > 0 && (
               <div className="outcome-row bonus">
                 <span>100% Accuracy Bonus</span>
-                <BottleAmount prefix="+" pints={outcome.accuracyBonusPints} />
+                <MilkMeasure prefix="+" pints={outcome.accuracyBonusPints} />
               </div>
             )}
 
             {outcome.cleared && goldenUddersLevel > 0 && (
               <div className="outcome-row bonus">
                 <span>Golden Udders (+{goldenUddersLevel * 15}%)</span>
-                <BottleAmount prefix="+" pints={goldenBonusPints} />
+                <MilkMeasure prefix="+" pints={goldenBonusPints} />
               </div>
             )}
 
             <div className="outcome-row total">
               <span>Net Milk Banked</span>
-              <BottleAmount prefix="+" pints={outcome.netPints} />
+              <MilkMeasure prefix="+" pints={outcome.netPints} />
             </div>
           </div>
 

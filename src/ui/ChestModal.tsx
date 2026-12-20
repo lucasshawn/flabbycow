@@ -128,13 +128,13 @@ export function ChestModal({
                     <rect x="28" y="29" width="8" height="9" rx="2" fill="#fbbf24" stroke="#78350f" strokeWidth="1.5" />
                   </svg>
                 </div>
-                <div className="chest-jackpot milk-amount-inline" style={{ justifyContent: 'center' }}>
-                  <span>+{awardedBottles} ×</span>
+                <div className="chest-jackpot milk-measure" style={{ justifyContent: 'center' }}>
+                  <span>+{awardedBottles} gal</span>
                   <img
                     src="/sprites/milk-bottle.png"
-                    alt="milk bottles"
-                    className="inline-bottle-icon"
-                    style={{ width: 22, height: 22 }}
+                    alt="gallon jar"
+                    className="bottle-icon-lg"
+                    style={{ width: 24, height: 24 }}
                   />
                 </div>
                 {mysteryBonusLabel && (

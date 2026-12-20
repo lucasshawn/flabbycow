@@ -9,8 +9,10 @@ import type {
   UpgradeLevels,
 } from './types';
 
-/** Number of pints in one full Milk Bottle. */
-export const PINTS_PER_BOTTLE = 5;
+/** Number of pints in one full Gallon Milk Jar (1 Gallon = 4 Quarts = 8 Pints). */
+export const PINTS_PER_BOTTLE = 8;
+export const PINTS_PER_GALLON = PINTS_PER_BOTTLE;
+export const PINTS_PER_QUART = 2;
 
 /** Maximum level for each Barn Shop upgrade. */
 export const UPGRADE_MAX_LEVEL = 5;
@@ -90,7 +92,24 @@ export function computeStageOutcome(input: StageOutcomeInput): StageOutcome {
   };
 }
 
-/** Breaks a pint balance into full Milk Bottles and remainder pints (0..4). */
+export interface DairyVolumeBreakdown {
+  gallons: number;
+  quarts: number;
+  pints: number;
+  remainderPints: number;
+}
+
+/** Converts total pints into real US dairy units (gallons, quarts, pints). */
+export function getDairyVolumeBreakdown(totalPints: number): DairyVolumeBreakdown {
+  const clamped = Math.max(0, Math.floor(totalPints));
+  const gallons = Math.floor(clamped / PINTS_PER_GALLON);
+  const remainderPints = clamped % PINTS_PER_GALLON;
+  const quarts = Math.floor(remainderPints / PINTS_PER_QUART);
+  const pints = remainderPints % PINTS_PER_QUART;
+  return { gallons, quarts, pints, remainderPints };
+}
+
+/** Breaks a pint balance into full Gallon jars and remainder pints (0..7). */
 export function getBottleBreakdown(milkPints: number): {
   fullBottles: number;
   remainderPints: number;
