@@ -1,0 +1,298 @@
+import type { EngineSnapshot } from '../engine/CorralEngine';
+import type { CorralBounds, CowEntity } from '../engine/types';
+
+/** Loaded sprite images used by the Canvas 2D corral renderer and UI. */
+export interface SpriteAtlas {
+  cowStandard: HTMLImageElement | null;
+  pastureBg: HTMLImageElement | null;
+  fenceTile: HTMLImageElement | null;
+  milkBottle: HTMLImageElement | null;
+  barnChest: HTMLImageElement | null;
+}
+
+/** Transient particle rendered on tap (milk droplet or floating score text). */
+export interface PopParticle {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  life: number;
+  maxLife: number;
+  text?: string;
+  color: string;
+}
+
+const SPRITE_PATHS: Record<keyof SpriteAtlas, string> = {
+  cowStandard: '/sprites/cow-standard.png',
+  pastureBg: '/sprites/pasture-bg.png',
+  fenceTile: '/sprites/fence-tile.png',
+  milkBottle: '/sprites/milk-bottle.png',
+  barnChest: '/sprites/barn-chest.png',
+};
+
+function loadImage(src: string): Promise<HTMLImageElement | null> {
+  if (typeof Image === 'undefined') {
+    return Promise.resolve(null);
+  }
+
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => resolve(img);
+    img.onerror = () => resolve(null);
+    img.src = src;
+  });
+}
+
+/** Loads all sprite PNGs from `/sprites/*.png`, falling back to `null` if any fail. */
+export async function loadSprites(): Promise<SpriteAtlas> {
+  const [cowStandard, pastureBg, fenceTile, milkBottle, barnChest] = await Promise.all([
+    loadImage(SPRITE_PATHS.cowStandard),
+    loadImage(SPRITE_PATHS.pastureBg),
+    loadImage(SPRITE_PATHS.fenceTile),
+    loadImage(SPRITE_PATHS.milkBottle),
+    loadImage(SPRITE_PATHS.barnChest),
+  ]);
+
+  return {
+    cowStandard,
+    pastureBg,
+    fenceTile,
+    milkBottle,
+    barnChest,
+  };
+}
+
+function drawPastureBackground(
+  ctx: CanvasRenderingContext2D,
+  width: number,
+  height: number,
+  pastureBg: HTMLImageElement | null
+): void {
+  if (pastureBg) {
+    const tileW = pastureBg.naturalWidth || pastureBg.width || 64;
+    const tileH = pastureBg.naturalHeight || pastureBg.height || 64;
+    for (let y = 0; y < height; y += tileH) {
+      for (let x = 0; x < width; x += tileW) {
+        ctx.drawImage(pastureBg, x, y, tileW, tileH);
+      }
+    }
+    return;
+  }
+
+  ctx.fillStyle = '#438034';
+  ctx.fillRect(0, 0, width, height);
+
+  ctx.fillStyle = '#569944';
+  for (let y = 16; y < height; y += 48) {
+    for (let x = 16; x < width; x += 48) {
+      ctx.fillRect(x, y, 4, 3);
+      ctx.fillRect(x + 6, y - 2, 3, 4);
+    }
+  }
+}
+
+function drawWoodenRails(ctx: CanvasRenderingContext2D, bounds: CorralBounds): void {
+  const { xMin, xMax, yMin, yMax } = bounds;
+  const railThickness = 6;
+
+  ctx.save();
+  ctx.fillStyle = '#8b5a2b';
+  ctx.strokeStyle = '#5a3616';
+  ctx.lineWidth = 2;
+
+  // Top and bottom rails
+  ctx.fillRect(xMin, yMin - railThickness / 2, xMax - xMin, railThickness);
+  ctx.strokeRect(xMin, yMin - railThickness / 2, xMax - xMin, railThickness);
+  ctx.fillRect(xMin, yMax - railThickness / 2, xMax - xMin, railThickness);
+  ctx.strokeRect(xMin, yMax - railThickness / 2, xMax - xMin, railThickness);
+
+  // Left and right rails
+  ctx.fillRect(xMin - railThickness / 2, yMin, railThickness, yMax - yMin);
+  ctx.strokeRect(xMin - railThickness / 2, yMin, railThickness, yMax - yMin);
+  ctx.fillRect(xMax - railThickness / 2, yMin, railThickness, yMax - yMin);
+  ctx.strokeRect(xMax - railThickness / 2, yMin, railThickness, yMax - yMin);
+  ctx.restore();
+}
+
+function drawFencePost(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  fenceTile: HTMLImageElement | null
+): void {
+  const postSize = 24;
+  if (fenceTile) {
+    ctx.drawImage(fenceTile, x - postSize / 2, y - postSize / 2, postSize, postSize);
+    return;
+  }
+
+  ctx.save();
+  ctx.fillStyle = '#a06935';
+  ctx.strokeStyle = '#4e2e11';
+  ctx.lineWidth = 2;
+  ctx.fillRect(x - 6, y - 8, 12, 16);
+  ctx.strokeRect(x - 6, y - 8, 12, 16);
+  ctx.fillStyle = '#c4894d';
+  ctx.fillRect(x - 4, y - 6, 8, 4);
+  ctx.restore();
+}
+
+function drawCorralFence(
+  ctx: CanvasRenderingContext2D,
+  bounds: CorralBounds,
+  fenceTile: HTMLImageElement | null
+): void {
+  drawWoodenRails(ctx, bounds);
+
+  const { xMin, xMax, yMin, yMax } = bounds;
+  const spacing = 48;
+
+  for (let x = xMin; x <= xMax; x += spacing) {
+    drawFencePost(ctx, x, yMin, fenceTile);
+    drawFencePost(ctx, x, yMax, fenceTile);
+  }
+
+  // Ensure right corners are always posted cleanly
+  drawFencePost(ctx, xMax, yMin, fenceTile);
+  drawFencePost(ctx, xMax, yMax, fenceTile);
+
+  for (let y = yMin + spacing; y < yMax; y += spacing) {
+    drawFencePost(ctx, xMin, y, fenceTile);
+    drawFencePost(ctx, xMax, y, fenceTile);
+  }
+}
+
+function drawFallbackCow(ctx: CanvasRenderingContext2D, size: number): void {
+  const half = size / 2;
+
+  ctx.fillStyle = '#fffdf7';
+  ctx.strokeStyle = '#2d241e';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.ellipse(0, 0, half * 0.85, half * 0.65, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  // Holstein spot
+  ctx.fillStyle = '#24201e';
+  ctx.beginPath();
+  ctx.arc(-half * 0.25, -half * 0.1, half * 0.22, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Pink snout on right side (+X when facing=1)
+  ctx.fillStyle = '#f49ac1';
+  ctx.beginPath();
+  ctx.ellipse(half * 0.58, half * 0.08, half * 0.24, half * 0.18, 0, 0, Math.PI * 2);
+  ctx.fill();
+}
+
+function drawCow(
+  ctx: CanvasRenderingContext2D,
+  cow: CowEntity,
+  index: number,
+  cowSprite: HTMLImageElement | null,
+  timeMs: number
+): void {
+  const bobY = Math.sin(timeMs * 0.01 + index) * 2;
+  const spriteSize = cow.radius * 2.15;
+
+  // Soft ground shadow oval
+  ctx.save();
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.24)';
+  ctx.beginPath();
+  ctx.ellipse(
+    cow.x,
+    cow.y + cow.radius * 0.65,
+    cow.radius * 0.85,
+    cow.radius * 0.36,
+    0,
+    0,
+    Math.PI * 2
+  );
+  ctx.fill();
+  ctx.restore();
+
+  // Cow sprite flipped horizontally by cow.facing
+  ctx.save();
+  ctx.translate(cow.x, cow.y + bobY);
+  ctx.scale(cow.facing, 1);
+  if (cowSprite) {
+    ctx.drawImage(cowSprite, -spriteSize / 2, -spriteSize / 2, spriteSize, spriteSize);
+  } else {
+    drawFallbackCow(ctx, spriteSize);
+  }
+  ctx.restore();
+}
+
+function drawParticles(ctx: CanvasRenderingContext2D, particles: readonly PopParticle[]): void {
+  for (const particle of particles) {
+    if (particle.life <= 0) {
+      continue;
+    }
+
+    const alpha = particle.maxLife > 0 ? Math.max(0, Math.min(1, particle.life / particle.maxLife)) : 1;
+    ctx.save();
+    ctx.globalAlpha = alpha;
+
+    if (particle.text) {
+      ctx.font = 'bold 16px system-ui, -apple-system, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = 'rgba(28, 25, 23, 0.85)';
+      ctx.strokeText(particle.text, particle.x, particle.y);
+      ctx.fillStyle = particle.color;
+      ctx.fillText(particle.text, particle.x, particle.y);
+    } else {
+      ctx.fillStyle = particle.color;
+      ctx.beginPath();
+      ctx.arc(particle.x, particle.y, 3 + 2 * alpha, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    ctx.restore();
+  }
+}
+
+function drawTimeoutPourOut(
+  ctx: CanvasRenderingContext2D,
+  width: number,
+  height: number,
+  timeMs: number
+): void {
+  const waveOffset = Math.sin(timeMs * 0.004) * 4;
+  ctx.save();
+  ctx.fillStyle = 'rgba(255, 252, 245, 0.22)';
+  ctx.fillRect(0, height * 0.72 + waveOffset, width, height * 0.28 - waveOffset);
+  ctx.restore();
+}
+
+/**
+ * Renders the full corral scene: tiled pixel-art pasture, wooden corral fence,
+ * ground shadows, bobbing/flipped cow sprites, tap pop particles, and timeout pour-out.
+ */
+export function renderCorral(
+  ctx: CanvasRenderingContext2D,
+  width: number,
+  height: number,
+  bounds: CorralBounds,
+  snapshot: EngineSnapshot,
+  particles: readonly PopParticle[],
+  sprites: SpriteAtlas,
+  timeMs = 0
+): void {
+  ctx.imageSmoothingEnabled = false;
+
+  drawPastureBackground(ctx, width, height, sprites.pastureBg);
+  drawCorralFence(ctx, bounds, sprites.fenceTile);
+
+  for (let i = 0; i < snapshot.cows.length; i++) {
+    drawCow(ctx, snapshot.cows[i], i, sprites.cowStandard, timeMs);
+  }
+
+  drawParticles(ctx, particles);
+
+  if (snapshot.status === 'timeout') {
+    drawTimeoutPourOut(ctx, width, height, timeMs);
+  }
+}
