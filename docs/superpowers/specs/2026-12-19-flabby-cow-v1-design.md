@@ -158,7 +158,7 @@ src/
 To ensure future cow variants and challenge packs drop in cleanly without touching `src/engine/`:
 - **`CowTypeDefinition`:**
   - `id: string`, `spriteKey: string`, `isRequiredToClear: boolean` (false for Red/Death cow)
-  - `onTap(ctx, cow)`: returns tap outcome (`collect`, `suddenDeath`, `triggerEffect`)
+  - `onTap(ctx, cow)`: returns tap outcome (`collect`, `suddenDeath`, `triggerEffect` — e.g. Pregnant Cow spawning `N` smaller baby cows on tap)
   - `onTick?(ctx, cow, dt)`: custom movement or aura behavior
   - `inputModifier?(ctx, tapPoint)`: transforms or skips raw tap input (enables Black/Skip and Blue/Offset cows)
 - **`FieldDefinition`:**

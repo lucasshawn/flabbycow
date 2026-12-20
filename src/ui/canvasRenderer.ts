@@ -20,7 +20,8 @@ export interface PopParticle {
   maxLife: number;
   text?: string;
   color: string;
-  kind?: 'droplet' | 'text';
+  kind?: 'droplet' | 'text' | 'lasso';
+  radius?: number;
 }
 
 const SPRITE_PATHS: Record<keyof SpriteAtlas, string> = {
@@ -267,6 +268,53 @@ function drawCow(
     drawFallbackCow(ctx, spriteSize);
   }
   ctx.restore();
+
+  if ((cow.scaredTimer ?? 0) > 0) {
+    ctx.save();
+    ctx.font = 'bold 14px system-ui, -apple-system, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#ef4444';
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 3;
+    ctx.strokeText('!', cow.x, cow.y - cow.radius * 1.35);
+    ctx.fillText('!', cow.x, cow.y - cow.radius * 1.35);
+    ctx.restore();
+  }
+}
+
+function drawLassoRope(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  radius: number
+): void {
+  ctx.save();
+  // Outer dark rope border + inner braided hemp rope
+  ctx.lineWidth = 5;
+  ctx.strokeStyle = '#5c3a16';
+  ctx.beginPath();
+  ctx.arc(x, y, radius, 0, Math.PI * 2);
+  ctx.stroke();
+
+  ctx.lineWidth = 3;
+  ctx.strokeStyle = '#e5b869';
+  ctx.beginPath();
+  ctx.arc(x, y, radius, 0, Math.PI * 2);
+  ctx.stroke();
+
+  // Trailing lasso knot & rope tail
+  ctx.fillStyle = '#b45309';
+  ctx.beginPath();
+  ctx.arc(x + radius * 0.72, y + radius * 0.72, 4, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.lineWidth = 3;
+  ctx.strokeStyle = '#d99b43';
+  ctx.beginPath();
+  ctx.moveTo(x + radius * 0.72, y + radius * 0.72);
+  ctx.quadraticCurveTo(x + radius * 1.1, y + radius * 1.2, x + radius * 1.35, y + radius * 1.55);
+  ctx.stroke();
+  ctx.restore();
 }
 
 function drawMilkDroplet(
@@ -312,7 +360,9 @@ function drawParticles(ctx: CanvasRenderingContext2D, particles: readonly PopPar
     ctx.save();
     ctx.globalAlpha = alpha;
 
-    if (particle.text) {
+    if (particle.kind === 'lasso') {
+      drawLassoRope(ctx, particle.x, particle.y, particle.radius ?? 22);
+    } else if (particle.text) {
       ctx.font = 'bold 16px system-ui, -apple-system, sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';

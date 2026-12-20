@@ -249,8 +249,13 @@ export function stepCows(
   }
 
   for (const cow of cows) {
+    if ((cow.scaredTimer ?? 0) > 0) {
+      cow.scaredTimer = Math.max(0, (cow.scaredTimer ?? 0) - dt);
+    }
+    const scaredBoost = (cow.scaredTimer ?? 0) > 0 ? 1.75 : 1;
+
     cow.jukeCooldown -= dt;
-    if (jukeRate > 0 && cow.jukeCooldown <= 0) {
+    if (jukeRate > 0 && cow.jukeCooldown <= 0 && (cow.scaredTimer ?? 0) <= 0) {
       const currentAngle = Math.atan2(cow.vy, cow.vx);
       const turn = (rng() * 2 - 1) * Math.PI * 0.75;
       const newAngle = currentAngle + turn;
@@ -259,8 +264,8 @@ export function stepCows(
       cow.jukeCooldown = (0.5 + rng()) / Math.max(jukeRate, 0.1);
     }
 
-    cow.x += cow.vx * dt * speedMultiplier;
-    cow.y += cow.vy * dt * speedMultiplier;
+    cow.x += cow.vx * dt * speedMultiplier * scaredBoost;
+    cow.y += cow.vy * dt * speedMultiplier * scaredBoost;
     clampCowToBounds(cow, bounds);
     updateFacing(cow);
   }
@@ -295,4 +300,50 @@ export function findTappedCow(
     }
   }
   return null;
+}
+
+/**
+ * Finds all cows touched by the lasso at `tapPoint` (within `cow.radius * tapRadiusBonus`).
+ */
+export function findLassoedCows(
+  cows: CowEntity[],
+  tapPoint: Vec2,
+  tapRadiusBonus: number
+): CowEntity[] {
+  const hit: CowEntity[] = [];
+  for (const cow of cows) {
+    const dx = tapPoint.x - cow.x;
+    const dy = tapPoint.y - cow.y;
+    if (Math.hypot(dx, dy) <= cow.radius * tapRadiusBonus) {
+      hit.push(cow);
+    }
+  }
+  return hit;
+}
+
+/**
+ * Scares cows near a missed tap (`<= scareRadius`), turning them away from `tapPoint`
+ * and giving them a temporary `scaredTimer` speed boost.
+ */
+export function scareNearbyCows(
+  cows: CowEntity[],
+  tapPoint: Vec2,
+  scareRadius = 85
+): CowEntity[] {
+  const scared: CowEntity[] = [];
+  for (const cow of cows) {
+    const dx = cow.x - tapPoint.x;
+    const dy = cow.y - tapPoint.y;
+    const dist = Math.hypot(dx, dy);
+    if (dist <= scareRadius) {
+      const nx = dist > 0.001 ? dx / dist : 1;
+      const ny = dist > 0.001 ? dy / dist : 0;
+      cow.vx = nx * cow.baseSpeed;
+      cow.vy = ny * cow.baseSpeed;
+      cow.scaredTimer = 1.1;
+      updateFacing(cow);
+      scared.push(cow);
+    }
+  }
+  return scared;
 }

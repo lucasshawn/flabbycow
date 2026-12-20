@@ -58,7 +58,7 @@ describe('CorralEngine', () => {
 
     for (const cow of cows) {
       const result = engine.handleTap({ x: cow.x, y: cow.y });
-      expect(result).toEqual({
+      expect(result).toMatchObject({
         hit: true,
         cowId: cow.id,
         cowTypeId: 'standard',
@@ -214,7 +214,7 @@ describe('CorralEngine', () => {
     );
     const red = deathEngine.getSnapshot().cows.find((c) => c.cowTypeId === 'red_death')!;
     const tapRes = deathEngine.handleTap({ x: red.x, y: red.y });
-    expect(tapRes).toEqual({
+    expect(tapRes).toMatchObject({
       hit: true,
       cowId: red.id,
       cowTypeId: 'red_death',
@@ -293,7 +293,7 @@ describe('CorralEngine', () => {
 
     // Second tap is shifted by +15 on x (once for the active cowType), so tapping trick.x - 15 hits trick
     const trickRes = engine.handleTap({ x: trick.x - 15, y: trick.y });
-    expect(trickRes).toEqual({
+    expect(trickRes).toMatchObject({
       hit: true,
       cowId: trick.id,
       cowTypeId: 'trick',

@@ -21,6 +21,7 @@ export interface CowEntity {
   baseSpeed: number;
   facing: 1 | -1;
   jukeCooldown: number;
+  scaredTimer?: number;
 }
 
 export interface CowSpawnSpec {

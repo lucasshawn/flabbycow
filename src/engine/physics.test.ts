@@ -1,6 +1,6 @@
 // src/engine/physics.test.ts
 import { describe, it, expect } from 'vitest';
-import { spawnNonOverlappingCows, stepCows, findTappedCow } from './physics';
+import { spawnNonOverlappingCows, stepCows, findTappedCow, findLassoedCows, scareNearbyCows } from './physics';
 import type { CorralBounds, CowEntity } from './types';
 
 const BOUNDS: CorralBounds = { xMin: 20, xMax: 370, yMin: 20, yMax: 520 };
@@ -123,5 +123,23 @@ describe('corral physics', () => {
     assertNoOverlaps(cows);
     expect(cows[0].vx).toBeLessThan(0);
     expect(cows[1].vx).toBeGreaterThan(0);
+  });
+
+  it('lassos multiple cows touched by the tap radius and scares nearby cows on miss', () => {
+    const cows: CowEntity[] = [
+      { id: 'c1', cowTypeId: 'standard', x: 100, y: 100, vx: 60, vy: 0, radius: 22, baseSpeed: 60, facing: 1 as const, jukeCooldown: 1 },
+      { id: 'c2', cowTypeId: 'standard', x: 120, y: 100, vx: -60, vy: 0, radius: 22, baseSpeed: 60, facing: -1 as const, jukeCooldown: 1 },
+      { id: 'c3', cowTypeId: 'standard', x: 260, y: 260, vx: 60, vy: 0, radius: 22, baseSpeed: 60, facing: 1 as const, jukeCooldown: 1 },
+    ];
+
+    // Lasso between c1 and c2 catches both
+    const hit = findLassoedCows(cows, { x: 110, y: 100 }, 1);
+    expect(hit.map((c) => c.id)).toEqual(['c1', 'c2']);
+
+    // Miss next to c3 scares c3 away (+X/+Y away from tap) with scaredTimer > 0
+    const scared = scareNearbyCows(cows, { x: 220, y: 260 }, 85);
+    expect(scared.map((c) => c.id)).toEqual(['c3']);
+    expect(cows[2].vx).toBeGreaterThan(0);
+    expect(cows[2].scaredTimer).toBeGreaterThan(0);
   });
 });

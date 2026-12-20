@@ -1,4 +1,10 @@
-import { clampCowToBounds, findTappedCow, spawnNonOverlappingCows, stepCows } from './physics';
+import {
+  clampCowToBounds,
+  findLassoedCows,
+  scareNearbyCows,
+  spawnNonOverlappingCows,
+  stepCows,
+} from './physics';
 import type { CorralBounds, CowEntity, CowSpawnSpec, Vec2 } from './types';
 import type { PackRegistry } from '../packs/registry';
 import type { PackHookContext, StageDefinition, TapOutcome } from '../packs/types';
@@ -35,6 +41,9 @@ export interface TapResult {
   cowTypeId?: string;
   outcome?: TapOutcome;
   position?: Vec2;
+  lassoedCount?: number;
+  collectedPositions?: Vec2[];
+  scaredPositions?: Vec2[];
 }
 
 const DEFAULT_BOUNDS: CorralBounds = { xMin: 0, xMax: 390, yMin: 0, yMax: 500 };
@@ -140,34 +149,56 @@ export class CorralEngine {
       return { hit: false };
     }
 
-    const tappedCow = findTappedCow(this.cows, effectivePoint, this.modifiers.tapRadiusBonus);
-    if (!tappedCow) {
-      return { hit: false };
+    const lassoedCows = findLassoedCows(this.cows, effectivePoint, this.modifiers.tapRadiusBonus);
+    if (lassoedCows.length === 0) {
+      const scared = scareNearbyCows(this.cows, effectivePoint);
+      return {
+        hit: false,
+        position: effectivePoint,
+        scaredPositions: scared.map((c) => ({ x: c.x, y: c.y })),
+      };
     }
 
-    const position: Vec2 = { x: tappedCow.x, y: tappedCow.y };
     const prevRequired = this.countRequiredCows();
-    const cowType = this.registry.getCowType(tappedCow.cowTypeId);
-    const outcome: TapOutcome = cowType ? cowType.onTap(ctx, tappedCow) : 'collect';
+    const collectedIds = new Set<string>();
+    const collectedPositions: Vec2[] = [];
+    let primaryOutcome: TapOutcome = 'collect';
 
-    if (outcome === 'collect') {
-      this.cows = this.cows.filter((cow) => cow.id !== tappedCow.id);
-      this.cowsClicked += 1;
-      if (this.countRequiredCows() === 0) {
+    for (const tappedCow of lassoedCows) {
+      const cowType = this.registry.getCowType(tappedCow.cowTypeId);
+      const outcome: TapOutcome = cowType ? cowType.onTap(ctx, tappedCow) : 'collect';
+
+      if (outcome === 'collect') {
+        collectedIds.add(tappedCow.id);
+        collectedPositions.push({ x: tappedCow.x, y: tappedCow.y });
+      } else if (outcome === 'suddenDeath') {
+        primaryOutcome = 'suddenDeath';
+        this.status = 'suddenDeath';
+        break;
+      } else {
+        primaryOutcome = outcome;
+      }
+    }
+
+    if (collectedIds.size > 0) {
+      this.cows = this.cows.filter((cow) => !collectedIds.has(cow.id));
+      this.cowsClicked += collectedIds.size;
+      if (this.status === 'playing' && this.countRequiredCows() === 0) {
         this.status = 'cleared';
       }
-    } else if (outcome === 'suddenDeath') {
-      this.status = 'suddenDeath';
-    } else if (prevRequired > 0 && this.countRequiredCows() === 0) {
+    } else if (prevRequired > 0 && this.status === 'playing' && this.countRequiredCows() === 0) {
       this.status = 'cleared';
     }
 
+    const firstCow = lassoedCows[0];
     return {
       hit: true,
-      cowId: tappedCow.id,
-      cowTypeId: tappedCow.cowTypeId,
-      outcome,
-      position,
+      cowId: firstCow.id,
+      cowTypeId: firstCow.cowTypeId,
+      outcome: primaryOutcome,
+      position: { x: firstCow.x, y: firstCow.y },
+      lassoedCount: collectedIds.size,
+      collectedPositions,
     };
   }
 

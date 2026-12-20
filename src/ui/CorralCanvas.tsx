@@ -331,13 +331,36 @@ export function CorralCanvas({
     );
 
     const result = engine.handleTap(point);
+    const lassoRadius = 22 * effectsRef.current.tapRadiusBonus;
+    const nextParticles: PopParticle[] = [
+      ...particlesRef.current,
+      {
+        x: point.x,
+        y: point.y,
+        vx: 0,
+        vy: 0,
+        life: 0.28,
+        maxLife: 0.28,
+        kind: 'lasso',
+        radius: lassoRadius,
+        color: '#e5b869',
+      },
+    ];
+
     if (!result.hit) {
+      particlesRef.current = nextParticles;
       return;
     }
 
     playPopSound(mutedRef.current);
-    const fxPoint = result.position ?? point;
-    particlesRef.current = [...particlesRef.current, ...spawnTapParticles(fxPoint.x, fxPoint.y)];
+    const splashPoints =
+      result.collectedPositions && result.collectedPositions.length > 0
+        ? result.collectedPositions
+        : [result.position ?? point];
+    for (const pt of splashPoints) {
+      nextParticles.push(...spawnTapParticles(pt.x, pt.y));
+    }
+    particlesRef.current = nextParticles;
 
     const snapshot = engine.getSnapshot();
     onHudUpdateRef.current({
