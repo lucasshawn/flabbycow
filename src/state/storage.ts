@@ -1,4 +1,4 @@
-import type { BadgeId, SaveData, UpgradeId, UpgradeLevels } from './types';
+import type { BadgeId, PlayerCareerStats, SaveData, UpgradeId, UpgradeLevels } from './types';
 
 /** LocalStorage key for persisting the versioned v1 player save payload. */
 export const SAVE_STORAGE_KEY = 'flabby_cow_save_v1';
@@ -19,6 +19,18 @@ const VALID_BADGE_IDS: ReadonlySet<BadgeId> = new Set<BadgeId>([
   'corral_champion',
 ]);
 
+export function createInitialStats(): PlayerCareerStats {
+  return {
+    gamesPlayed: 0,
+    gamesCleared: 0,
+    totalHits: 0,
+    totalTaps: 0,
+    totalElapsedSec: 0,
+    bestClicksPerMin: 0,
+    perfectAccuracyRuns: 0,
+  };
+}
+
 /** Creates a fresh default v1 SaveData object. */
 export function createInitialSave(): SaveData {
   return {
@@ -37,6 +49,7 @@ export function createInitialSave(): SaveData {
     consecutiveClears: 0,
     claimedChests: [],
     badges: [],
+    stats: createInitialStats(),
   };
 }
 
@@ -85,6 +98,23 @@ export function normalizeSave(raw: unknown): SaveData {
     upgrades[id] = toFiniteNonNegativeInt(rawUpgrades[id], 0);
   }
 
+  const rawStats =
+    record.stats && typeof record.stats === 'object'
+      ? (record.stats as Record<string, unknown>)
+      : {};
+  const stats: PlayerCareerStats = {
+    gamesPlayed: toFiniteNonNegativeInt(rawStats.gamesPlayed, 0),
+    gamesCleared: toFiniteNonNegativeInt(rawStats.gamesCleared, 0),
+    totalHits: toFiniteNonNegativeInt(rawStats.totalHits, 0),
+    totalTaps: toFiniteNonNegativeInt(rawStats.totalTaps, 0),
+    totalElapsedSec:
+      typeof rawStats.totalElapsedSec === 'number' && Number.isFinite(rawStats.totalElapsedSec)
+        ? Math.max(0, rawStats.totalElapsedSec)
+        : 0,
+    bestClicksPerMin: toFiniteNonNegativeInt(rawStats.bestClicksPerMin, 0),
+    perfectAccuracyRuns: toFiniteNonNegativeInt(rawStats.perfectAccuracyRuns, 0),
+  };
+
   return {
     version: 1,
     unlockedStage: Math.max(1, toFiniteNonNegativeInt(record.unlockedStage, defaults.unlockedStage)),
@@ -100,6 +130,7 @@ export function normalizeSave(raw: unknown): SaveData {
       ? mergeUniqueSortedNumbers(record.claimedChests)
       : [],
     badges: Array.isArray(record.badges) ? mergeUniqueBadges(record.badges) : [],
+    stats,
   };
 }
 
@@ -177,6 +208,18 @@ export function mergeSaves(local: SaveData, cloud: SaveData): SaveData {
 
   const streak = selectMergedStreak(local, cloud);
 
+  const localStats = local.stats ?? createInitialStats();
+  const cloudStats = cloud.stats ?? createInitialStats();
+  const stats: PlayerCareerStats = {
+    gamesPlayed: Math.max(localStats.gamesPlayed, cloudStats.gamesPlayed),
+    gamesCleared: Math.max(localStats.gamesCleared, cloudStats.gamesCleared),
+    totalHits: Math.max(localStats.totalHits, cloudStats.totalHits),
+    totalTaps: Math.max(localStats.totalTaps, cloudStats.totalTaps),
+    totalElapsedSec: Math.max(localStats.totalElapsedSec, cloudStats.totalElapsedSec),
+    bestClicksPerMin: Math.max(localStats.bestClicksPerMin, cloudStats.bestClicksPerMin),
+    perfectAccuracyRuns: Math.max(localStats.perfectAccuracyRuns, cloudStats.perfectAccuracyRuns),
+  };
+
   return {
     version: 1,
     unlockedStage: Math.max(local.unlockedStage, cloud.unlockedStage),
@@ -188,5 +231,6 @@ export function mergeSaves(local: SaveData, cloud: SaveData): SaveData {
     consecutiveClears: Math.max(local.consecutiveClears, cloud.consecutiveClears),
     claimedChests: mergeUniqueSortedNumbers(local.claimedChests, cloud.claimedChests),
     badges: mergeUniqueBadges(local.badges, cloud.badges),
+    stats,
   };
 }

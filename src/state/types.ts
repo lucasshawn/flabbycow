@@ -13,6 +13,17 @@ export type BadgeId =
   | 'streak_keeper'
   | 'corral_champion';
 
+/** Cumulative all-up career telemetry for a player across all stages. */
+export interface PlayerCareerStats {
+  gamesPlayed: number;
+  gamesCleared: number;
+  totalHits: number;
+  totalTaps: number;
+  totalElapsedSec: number;
+  bestClicksPerMin: number;
+  perfectAccuracyRuns: number;
+}
+
 /** Versioned player save payload persisted locally and synced to cloud. */
 export interface SaveData {
   version: 1;
@@ -25,6 +36,7 @@ export interface SaveData {
   consecutiveClears: number;
   claimedChests: number[];
   badges: BadgeId[];
+  stats?: PlayerCareerStats;
 }
 
 /** Inputs required to compute end-of-stage milk earnings or pour-out penalty. */
@@ -34,6 +46,7 @@ export interface StageOutcomeInput {
   cowsRemaining: number;
   timeRemaining: number;
   goldenUddersLevel: number;
+  perfectAccuracy?: boolean;
 }
 
 /** Computed end-of-stage milk breakdown in pints. */
@@ -41,6 +54,7 @@ export interface StageOutcome {
   cleared: boolean;
   clickedPints: number;
   timeBonusPints: number;
+  accuracyBonusPints: number;
   pouredOutPints: number;
   rawPints: number;
   netPints: number;

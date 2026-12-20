@@ -13,7 +13,7 @@ import {
   getUpgradeEffects,
   purchaseUpgrade,
 } from './state/economy';
-import { loadLocalSave, saveLocalSave } from './state/storage';
+import { createInitialStats, loadLocalSave, saveLocalSave } from './state/storage';
 import { applyDailyStreak, getLocalIsoDate } from './state/streaks';
 import type { BadgeId, SaveData, StageOutcome, UpgradeId } from './state/types';
 import { BadgesModal } from './ui/BadgesModal';
@@ -243,6 +243,7 @@ export function App() {
       const currentSave = saveRef.current;
       const cleared = payload.status === 'cleared';
       const goldenUddersLevel = currentSave.upgrades.goldenUdders;
+      const perfectAccuracy = payload.totalTaps > 0 && payload.cowsClicked === payload.totalTaps;
 
       const outcome = computeStageOutcome({
         cleared,
@@ -250,6 +251,7 @@ export function App() {
         cowsRemaining: payload.cowsRemaining,
         timeRemaining: payload.timeRemaining,
         goldenUddersLevel,
+        perfectAccuracy,
       });
 
       const nextClearedStages = cleared
@@ -261,6 +263,8 @@ export function App() {
         : currentSave.unlockedStage;
 
       const nextConsecutiveClears = cleared ? currentSave.consecutiveClears + 1 : 0;
+      const prevStats = currentSave.stats ?? createInitialStats();
+      const roundCpm = Math.round((payload.totalTaps / Math.max(0.5, payload.elapsedSec)) * 60);
 
       const updatedSave: SaveData = {
         ...currentSave,
@@ -268,6 +272,15 @@ export function App() {
         clearedStages: nextClearedStages,
         milkPints: currentSave.milkPints + outcome.netPints,
         consecutiveClears: nextConsecutiveClears,
+        stats: {
+          gamesPlayed: prevStats.gamesPlayed + 1,
+          gamesCleared: prevStats.gamesCleared + (cleared ? 1 : 0),
+          totalHits: prevStats.totalHits + payload.cowsClicked,
+          totalTaps: prevStats.totalTaps + payload.totalTaps,
+          totalElapsedSec: prevStats.totalElapsedSec + payload.elapsedSec,
+          bestClicksPerMin: Math.max(prevStats.bestClicksPerMin, roundCpm),
+          perfectAccuracyRuns: prevStats.perfectAccuracyRuns + (perfectAccuracy ? 1 : 0),
+        },
       };
 
       const badgeRes = evaluateBadges(updatedSave, {
@@ -430,6 +443,7 @@ export function App() {
         <ProfileModal
           user={user}
           syncStatus={syncStatus}
+          stats={save.stats ?? createInitialStats()}
           onSyncNow={async () => {
             if (userRef.current) {
               await runCloudSync(userRef.current);

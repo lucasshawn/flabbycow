@@ -59,15 +59,18 @@ export function computeStageOutcome(input: StageOutcomeInput): StageOutcome {
   const cowsRemaining = Math.max(0, Math.floor(input.cowsRemaining));
   const timeRemaining = Math.max(0, input.timeRemaining);
   const goldenLevel = Math.max(0, input.goldenUddersLevel);
+  const accuracyBonusPints =
+    input.perfectAccuracy && clickedPints > 0 ? Math.max(2, Math.round(clickedPints * 0.2)) : 0;
 
   if (input.cleared) {
     const timeBonusPints = Math.floor(timeRemaining / 2);
-    const rawPints = clickedPints + timeBonusPints;
+    const rawPints = clickedPints + timeBonusPints + accuracyBonusPints;
     const netPints = Math.round(rawPints * (1 + 0.15 * goldenLevel));
     return {
       cleared: true,
       clickedPints,
       timeBonusPints,
+      accuracyBonusPints,
       pouredOutPints: 0,
       rawPints,
       netPints,
@@ -75,14 +78,15 @@ export function computeStageOutcome(input: StageOutcomeInput): StageOutcome {
   }
 
   const pouredOutPints = Math.min(clickedPints, cowsRemaining);
-  const netPints = Math.max(0, clickedPints - cowsRemaining);
+  const rawPints = Math.max(0, clickedPints - cowsRemaining) + accuracyBonusPints;
   return {
     cleared: false,
     clickedPints,
     timeBonusPints: 0,
+    accuracyBonusPints,
     pouredOutPints,
-    rawPints: netPints,
-    netPints,
+    rawPints,
+    netPints: rawPints,
   };
 }
 

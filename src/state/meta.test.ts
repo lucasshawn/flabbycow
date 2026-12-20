@@ -83,6 +83,20 @@ describe('milk economy & stage outcomes', () => {
     expect(outcome.netPints).toBe(20); // Math.round(15 * 1.3) = 20
   });
 
+  it('awards 100% accuracy bonus when perfectAccuracy is true', () => {
+    const outcome = computeStageOutcome({
+      cleared: true,
+      cowsClicked: 10,
+      cowsRemaining: 0,
+      timeRemaining: 10,
+      goldenUddersLevel: 0,
+      perfectAccuracy: true,
+    });
+
+    expect(outcome.accuracyBonusPints).toBe(2);
+    expect(outcome.netPints).toBe(17);
+  });
+
   it('computes timeout pour-out penalty and floors netPints at 0', () => {
     const partial = computeStageOutcome({
       cleared: false,

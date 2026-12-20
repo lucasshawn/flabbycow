@@ -74,6 +74,15 @@ describe('local storage persistence', () => {
       consecutiveClears: 0,
       claimedChests: [],
       badges: [],
+      stats: {
+        gamesPlayed: 0,
+        gamesCleared: 0,
+        totalHits: 0,
+        totalTaps: 0,
+        totalElapsedSec: 0,
+        bestClicksPerMin: 0,
+        perfectAccuracyRuns: 0,
+      },
     });
 
     // Returns a fresh instance each time

@@ -2,23 +2,26 @@ import { useState, type FormEvent } from 'react';
 import { Cloud, CloudOff, LogOut, Mail, RefreshCw, User, X } from 'lucide-react';
 import type { User as SupabaseUser } from '@supabase/supabase-js';
 import { isCloudEnabled, supabase } from '../cloud/supabaseClient';
+import type { PlayerCareerStats } from '../state/types';
 
 export type CloudSyncStatus = 'local-only' | 'idle' | 'syncing' | 'synced' | 'error';
 
 export interface ProfileModalProps {
   user: SupabaseUser | null;
   syncStatus: CloudSyncStatus;
+  stats: PlayerCareerStats;
   onSyncNow: () => Promise<void>;
   onClose: () => void;
 }
 
 /**
  * Guest-first Profile & Cloud Save Sync modal.
- * Supports Google OAuth, Email Magic Link, Sign Out, and graceful local-only fallback.
+ * Supports Google OAuth, Email Magic Link, Sign Out, Career Dairy Telemetry, and graceful local-only fallback.
  */
 export function ProfileModal({
   user,
   syncStatus,
+  stats,
   onSyncNow,
   onClose,
 }: ProfileModalProps) {
@@ -133,6 +136,34 @@ export function ProfileModal({
         </div>
 
         <div className="modal-body">
+          <div className="nerd-stats-card">
+            <div className="nerd-stats-title">Career Dairy Telemetry</div>
+            <div className="nerd-stats-grid">
+              <div className="nerd-stat">
+                <span className="nerd-stat-label">Runs / Cleared</span>
+                <span className="nerd-stat-val">
+                  {stats.gamesPlayed} / {stats.gamesCleared}
+                </span>
+              </div>
+              <div className="nerd-stat">
+                <span className="nerd-stat-label">Career Accuracy</span>
+                <span className="nerd-stat-val">
+                  {stats.totalTaps > 0
+                    ? `${Math.round((stats.totalHits / stats.totalTaps) * 100)}%`
+                    : '—'}
+                </span>
+              </div>
+              <div className="nerd-stat">
+                <span className="nerd-stat-label">Best Clicks / Min</span>
+                <span className="nerd-stat-val">{stats.bestClicksPerMin}</span>
+              </div>
+              <div className="nerd-stat">
+                <span className="nerd-stat-label">100% Accuracy Runs</span>
+                <span className="nerd-stat-val">{stats.perfectAccuracyRuns}</span>
+              </div>
+            </div>
+          </div>
+
           {!cloudEnabled ? (
             <div className="profile-box">
               <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontWeight: 800 }}>

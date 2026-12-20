@@ -60,7 +60,7 @@ export function playPopSound(muted: boolean): void {
     filter.Q.setValueAtTime(1.8, now);
 
     const splashGain = ctx.createGain();
-    splashGain.gain.setValueAtTime(0.18, now);
+    splashGain.gain.setValueAtTime(0.28, now);
     splashGain.gain.exponentialRampToValueAtTime(0.001, now + 0.085);
 
     noiseSrc.connect(filter);
@@ -75,7 +75,7 @@ export function playPopSound(muted: boolean): void {
     osc.frequency.setValueAtTime(240, now);
     osc.frequency.exponentialRampToValueAtTime(620, now + 0.07);
 
-    bloopGain.gain.setValueAtTime(0.11, now);
+    bloopGain.gain.setValueAtTime(0.16, now);
     bloopGain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
 
     osc.connect(bloopGain);
@@ -183,7 +183,7 @@ export function playTimeoutSound(muted: boolean): void {
 let banjoAudio: HTMLAudioElement | null = null;
 let banjoWantsPlay = false;
 let fadeIntervalId: number | null = null;
-const BANJO_DEFAULT_VOLUME = 0.45;
+const BANJO_DEFAULT_VOLUME = 0.18;
 
 function clearFadeInterval(): void {
   if (fadeIntervalId !== null && typeof window !== 'undefined') {

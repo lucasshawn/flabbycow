@@ -56,7 +56,7 @@ export function StageResultModal({
   const misses = Math.max(0, totalTaps - hits);
   const accuracyPct = totalTaps > 0 ? Math.round((hits / totalTaps) * 100) : 0;
   const clicksPerMin = Math.round((totalTaps / Math.max(0.5, elapsedSec)) * 60);
-  const secPerCow = hits > 0 ? (elapsedSec / hits).toFixed(2) : '—';
+  const cowsPerSec = (hits / Math.max(0.5, elapsedSec)).toFixed(1);
 
   const title =
     status === 'cleared'
@@ -107,6 +107,13 @@ export function StageResultModal({
               </div>
             )}
 
+            {outcome.accuracyBonusPints > 0 && (
+              <div className="outcome-row bonus">
+                <span>100% Accuracy Bonus</span>
+                <BottleAmount prefix="+" pints={outcome.accuracyBonusPints} />
+              </div>
+            )}
+
             {outcome.cleared && goldenUddersLevel > 0 && (
               <div className="outcome-row bonus">
                 <span>Golden Udders (+{goldenUddersLevel * 15}%)</span>
@@ -121,7 +128,7 @@ export function StageResultModal({
           </div>
 
           <div className="nerd-stats-card">
-            <div className="nerd-stats-title">Nerd Stats</div>
+            <div className="nerd-stats-title">Dairy Telemetry</div>
             <div className="nerd-stats-grid">
               <div className="nerd-stat">
                 <span className="nerd-stat-label">Clicks / Min</span>
@@ -138,8 +145,8 @@ export function StageResultModal({
                 </span>
               </div>
               <div className="nerd-stat">
-                <span className="nerd-stat-label">Pace</span>
-                <span className="nerd-stat-val">{secPerCow === '—' ? '—' : `${secPerCow}s/cow`}</span>
+                <span className="nerd-stat-label">Cows / Sec</span>
+                <span className="nerd-stat-val">{cowsPerSec}</span>
               </div>
             </div>
           </div>
