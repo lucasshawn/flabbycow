@@ -965,3 +965,31 @@ textarea {
   color: var(--ink);
   font-variant-numeric: tabular-nums;
 }
+
+.publisher-footer {
+  text-align: center;
+  padding: 10px 12px 16px;
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: rgba(254, 243, 199, 0.85);
+}
+
+.publisher-footer a {
+  color: #fde68a;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.publisher-credit {
+  text-align: center;
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: var(--ink-muted);
+  padding-top: 4px;
+}
+
+.publisher-credit a {
+  color: var(--barn-wood-dark);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}

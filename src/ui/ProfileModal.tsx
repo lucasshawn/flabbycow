@@ -260,6 +260,13 @@ export function ProfileModal({
               {feedback.text}
             </div>
           )}
+
+          <div className="publisher-credit">
+            Published by{' '}
+            <a href="https://powerhousepnw.com/" target="_blank" rel="noopener noreferrer">
+              powerhousepnw
+            </a>
+          </div>
         </div>
       </div>
     </div>

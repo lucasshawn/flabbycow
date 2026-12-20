@@ -254,6 +254,13 @@ export function StageSelectScreen({
             );
           })}
         </div>
+
+        <footer className="publisher-footer">
+          Published by{' '}
+          <a href="https://powerhousepnw.com/" target="_blank" rel="noopener noreferrer">
+            powerhousepnw
+          </a>
+        </footer>
       </main>
     </div>
   );
