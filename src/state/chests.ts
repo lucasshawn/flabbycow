@@ -13,6 +13,8 @@ const CHEST_REWARDS: Record<number, ChestRewardRange> = {
   10: { minBottles: 10, maxBottles: 10 },
 };
 
+export const CHEST_STAGE_IDS: readonly number[] = Object.keys(CHEST_REWARDS).map(Number);
+
 /** Returns true if `stageId` grants a Bonus Chest and has not yet been claimed. */
 export function isChestEligible(save: SaveData, stageId: number): boolean {
   return stageId in CHEST_REWARDS && !save.claimedChests.includes(stageId);

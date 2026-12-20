@@ -45,18 +45,7 @@ const EMPTY_ATLAS: SpriteAtlas = {
 };
 
 function spawnTapParticles(x: number, y: number): PopParticle[] {
-  const particles: PopParticle[] = [
-    {
-      x,
-      y: y - 10,
-      vx: 0,
-      vy: -42,
-      life: 0.65,
-      maxLife: 0.65,
-      text: '+1/5',
-      color: '#fff8dc',
-    },
-  ];
+  const particles: PopParticle[] = [];
 
   for (let i = 0; i < 8; i++) {
     const angle = (Math.PI * 2 * i) / 8 + (Math.random() - 0.5) * 0.35;

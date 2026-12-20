@@ -192,27 +192,27 @@ function drawCowLegs(
   spriteSize: number,
   stridePhase: number
 ): void {
-  const swingA = Math.sin(stridePhase) * (spriteSize * 0.14);
-  const swingB = Math.sin(stridePhase + Math.PI) * (spriteSize * 0.14);
-  const legW = Math.max(2.5, spriteSize * 0.11);
-  const legH = Math.max(4, spriteSize * 0.19);
-  const legY = spriteSize * 0.34;
+  const swingA = Math.sin(stridePhase) * (spriteSize * 0.13);
+  const swingB = Math.sin(stridePhase + Math.PI) * (spriteSize * 0.13);
+  const legW = Math.max(3, spriteSize * 0.12);
+  const legH = Math.max(5, spriteSize * 0.22);
+  const legY = spriteSize * 0.15;
 
   // Back pair (darker for depth)
   ctx.fillStyle = '#332924';
-  ctx.fillRect(-spriteSize * 0.28 + swingB * 0.7, legY - 1, legW, legH);
-  ctx.fillRect(spriteSize * 0.14 + swingA * 0.7, legY - 1, legW, legH);
+  ctx.fillRect(-spriteSize * 0.27 + swingB * 0.7, legY - 1, legW, legH);
+  ctx.fillRect(spriteSize * 0.13 + swingA * 0.7, legY - 1, legW, legH);
 
-  // Front pair (white leg + dark hoof)
+  // Front pair (white leg + dark hoof, tucked directly into cow belly)
   const frontOffsets = [
-    { x: -spriteSize * 0.22 + swingA, y: legY },
-    { x: spriteSize * 0.2 + swingB, y: legY },
+    { x: -spriteSize * 0.21 + swingA, y: legY },
+    { x: spriteSize * 0.19 + swingB, y: legY },
   ];
   for (const leg of frontOffsets) {
     ctx.fillStyle = '#f8fafc';
-    ctx.fillRect(leg.x, leg.y, legW, legH * 0.65);
+    ctx.fillRect(leg.x, leg.y, legW, legH * 0.62);
     ctx.fillStyle = '#1c1917';
-    ctx.fillRect(leg.x, leg.y + legH * 0.65, legW, legH * 0.4);
+    ctx.fillRect(leg.x, leg.y + legH * 0.62, legW, legH * 0.38);
   }
 }
 
