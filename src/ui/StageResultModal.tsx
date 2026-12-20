@@ -72,42 +72,42 @@ export function StageResultModal({
           </div>
 
           <div className="outcome-summary">
-            <div className="outcome-row">
+            <div className="outcome-row bonus">
               <span>Milk Earned</span>
-              <MilkMeasure prefix="+" pints={outcome.clickedPints} />
+              <MilkMeasure pints={outcome.clickedPints} />
             </div>
 
             {outcome.cleared && (
               <div className="outcome-row bonus">
                 <span>Time Bonus</span>
-                <MilkMeasure prefix="+" pints={outcome.timeBonusPints} />
+                <MilkMeasure pints={outcome.timeBonusPints} />
               </div>
             )}
 
             {!outcome.cleared && (
               <div className="outcome-row poured">
                 <span>Milk Penalty</span>
-                <MilkMeasure prefix="-" pints={outcome.pouredOutPints} />
+                <MilkMeasure pints={outcome.pouredOutPints} />
               </div>
             )}
 
             {outcome.accuracyBonusPints > 0 && (
               <div className="outcome-row bonus">
                 <span>100% Accuracy Bonus</span>
-                <MilkMeasure prefix="+" pints={outcome.accuracyBonusPints} />
+                <MilkMeasure pints={outcome.accuracyBonusPints} />
               </div>
             )}
 
             {outcome.cleared && goldenUddersLevel > 0 && (
               <div className="outcome-row bonus">
                 <span>Golden Udders (+{goldenUddersLevel * 15}%)</span>
-                <MilkMeasure prefix="+" pints={goldenBonusPints} />
+                <MilkMeasure pints={goldenBonusPints} />
               </div>
             )}
 
             <div className="outcome-row total">
-              <span>Net Milk Banked</span>
-              <MilkMeasure prefix="+" pints={outcome.netPints} />
+              <span>Total Milk</span>
+              <MilkMeasure pints={outcome.netPints} />
             </div>
           </div>
 
