@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Sparkles } from 'lucide-react';
+import { GallonJugIcon } from './MilkMeasure';
 import { playChestDrumroll } from './soundEffects';
 
 export interface ChestModalProps {
@@ -129,13 +130,8 @@ export function ChestModal({
                   </svg>
                 </div>
                 <div className="chest-jackpot milk-measure" style={{ justifyContent: 'center' }}>
-                  <span>+{awardedBottles} gal</span>
-                  <img
-                    src="/sprites/milk-bottle.png"
-                    alt="gallon jar"
-                    className="bottle-icon-lg"
-                    style={{ width: 24, height: 24 }}
-                  />
+                  <span>+{awardedBottles}</span>
+                  <GallonJugIcon size={28} />
                 </div>
                 {mysteryBonusLabel && (
                   <div className="chest-mystery-prize">{mysteryBonusLabel}</div>

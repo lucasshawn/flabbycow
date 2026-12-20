@@ -39,12 +39,12 @@ describe('hudUtils', () => {
     expect(pt.y).toBeCloseTo(150, 6);
   });
 
-  it('computes 12.5% incremental fill percentages for 8-pint HUD gallon jars', () => {
+  it('computes 25% incremental fill percentages for 4-quart HUD gallon jugs', () => {
     expect(getBottleFillPercentages(0, 3)).toEqual([0, 0, 0]);
-    expect(getBottleFillPercentages(1, 3)).toEqual([12.5, 0, 0]);
-    expect(getBottleFillPercentages(8, 3)).toEqual([100, 0, 0]);
-    expect(getBottleFillPercentages(10, 3)).toEqual([100, 25, 0]);
-    expect(getBottleFillPercentages(24, 3)).toEqual([100, 100, 100]);
+    expect(getBottleFillPercentages(1, 3)).toEqual([25, 0, 0]);
+    expect(getBottleFillPercentages(4, 3)).toEqual([100, 0, 0]);
+    expect(getBottleFillPercentages(6, 3)).toEqual([100, 50, 0]);
+    expect(getBottleFillPercentages(12, 3)).toEqual([100, 100, 100]);
   });
 
   it('formats countdown timer as XXs using ceil', () => {

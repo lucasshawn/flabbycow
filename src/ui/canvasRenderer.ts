@@ -289,31 +289,50 @@ function drawLassoRope(
   radius: number
 ): void {
   ctx.save();
-  // Outer dark rope border + inner braided hemp rope
-  ctx.lineWidth = 5;
-  ctx.strokeStyle = '#5c3a16';
+
+  // Dark rope shadow/core
+  ctx.lineWidth = 3.5;
+  ctx.strokeStyle = '#6b4423';
   ctx.beginPath();
   ctx.arc(x, y, radius, 0, Math.PI * 2);
   ctx.stroke();
 
-  ctx.lineWidth = 3;
-  ctx.strokeStyle = '#e5b869';
+  // Braided hemp rope strands (dashed light/tan twist)
+  ctx.lineWidth = 2.2;
+  ctx.strokeStyle = '#f3d28c';
+  if (typeof ctx.setLineDash === 'function') {
+    ctx.setLineDash([4, 3]);
+  }
   ctx.beginPath();
   ctx.arc(x, y, radius, 0, Math.PI * 2);
   ctx.stroke();
+  if (typeof ctx.setLineDash === 'function') {
+    ctx.setLineDash([]);
+  }
 
-  // Trailing lasso knot & rope tail
-  ctx.fillStyle = '#b45309';
+  // Sliding honda knot at bottom-right of loop
+  const kx = x + radius * 0.72;
+  const ky = y + radius * 0.72;
+  ctx.fillStyle = '#8c5828';
   ctx.beginPath();
-  ctx.arc(x + radius * 0.72, y + radius * 0.72, 4, 0, Math.PI * 2);
+  ctx.arc(kx, ky, 2.6, 0, Math.PI * 2);
   ctx.fill();
 
-  ctx.lineWidth = 3;
-  ctx.strokeStyle = '#d99b43';
+  // Loose wavy S-curve rope tail (not a stiff handle)
+  ctx.lineWidth = 2.6;
+  ctx.strokeStyle = '#c8964e';
   ctx.beginPath();
-  ctx.moveTo(x + radius * 0.72, y + radius * 0.72);
-  ctx.quadraticCurveTo(x + radius * 1.1, y + radius * 1.2, x + radius * 1.35, y + radius * 1.55);
+  ctx.moveTo(kx, ky);
+  ctx.bezierCurveTo(
+    kx + radius * 0.7,
+    ky - radius * 0.1,
+    kx + radius * 0.4,
+    ky + radius * 0.9,
+    kx + radius * 1.15,
+    ky + radius * 0.85
+  );
   ctx.stroke();
+
   ctx.restore();
 }
 

@@ -331,7 +331,7 @@ export function CorralCanvas({
     );
 
     const result = engine.handleTap(point);
-    const lassoRadius = 22 * effectsRef.current.tapRadiusBonus;
+    const lassoRadius = 11 * effectsRef.current.tapRadiusBonus;
     const nextParticles: PopParticle[] = [
       ...particlesRef.current,
       {
