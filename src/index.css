@@ -460,6 +460,15 @@ textarea {
   user-select: none;
 }
 
+.map-big-barn {
+  position: absolute;
+  width: 72px;
+  height: 64px;
+  transform: translate(-50%, -50%);
+  filter: drop-shadow(0 4px 4px rgba(0, 0, 0, 0.4));
+  pointer-events: none;
+}
+
 .map-node-anchor {
   position: absolute;
   transform: translate(-50%, -50%);

@@ -58,7 +58,6 @@ const MAP_SCENERY = [
   { emoji: '🌳', xPct: 82, yPx: 455 },
   { emoji: '⚡', xPct: 18, yPx: 345 },
   { emoji: '🐎', xPct: 82, yPx: 255 },
-  { emoji: '🏰', xPct: 18, yPx: 110 },
 ];
 
 function buildTrailPath(stages: StageDefinition[]): string {
@@ -193,6 +192,29 @@ export function StageSelectScreen({
               {item.emoji}
             </span>
           ))}
+
+          {/* Big Red Barn landmark at the top of the Pasture World Map */}
+          <svg
+            className="map-big-barn"
+            viewBox="0 0 64 56"
+            aria-hidden="true"
+            style={{ left: '19%', top: '92px' }}
+          >
+            {/* Silo */}
+            <rect x="46" y="14" width="12" height="36" rx="2" fill="#d6d3d1" stroke="#44403c" strokeWidth="2" />
+            <path d="M46 14 C46 7, 58 7, 58 14 Z" fill="#9ca3af" stroke="#44403c" strokeWidth="2" />
+            {/* Gambrel Barn Roof */}
+            <path d="M4 26 L14 10 L30 4 L46 10 L52 26 Z" fill="#7f1d1d" stroke="#450a0a" strokeWidth="2" strokeLinejoin="round" />
+            {/* Barn Body */}
+            <rect x="8" y="25" width="40" height="26" fill="#dc2626" stroke="#450a0a" strokeWidth="2" />
+            {/* Hayloft window */}
+            <rect x="23" y="13" width="10" height="8" rx="1" fill="#451a03" stroke="#fef3c7" strokeWidth="1.5" />
+            {/* White X Barn Doors */}
+            <rect x="17" y="32" width="22" height="19" fill="#991b1b" stroke="#fef3c7" strokeWidth="2" />
+            <line x1="17" y1="32" x2="39" y2="51" stroke="#fef3c7" strokeWidth="2" />
+            <line x1="39" y1="32" x2="17" y2="51" stroke="#fef3c7" strokeWidth="2" />
+            <line x1="28" y1="32" x2="28" y2="51" stroke="#fef3c7" strokeWidth="1.5" />
+          </svg>
 
           {stages.map((stage) => {
             const waypoint = STAGE_WAYPOINTS[stage.id] ?? { xPct: 50, yPx: 500 };
