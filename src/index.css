@@ -857,9 +857,69 @@ textarea {
 }
 
 .chest-jackpot {
-  font-size: 1.25rem;
+  font-size: 1.35rem;
   font-weight: 900;
   color: #b45309;
+}
+
+@keyframes chestShake {
+  0%,
+  100% {
+    transform: rotate(0deg) scale(1.04);
+  }
+  20% {
+    transform: rotate(-8deg) scale(1.08);
+  }
+  40% {
+    transform: rotate(8deg) scale(1.08);
+  }
+  60% {
+    transform: rotate(-6deg) scale(1.1);
+  }
+  80% {
+    transform: rotate(6deg) scale(1.1);
+  }
+}
+
+.chest-shaking {
+  animation: chestShake 0.35s ease-in-out infinite;
+}
+
+@keyframes chestPopReveal {
+  0% {
+    transform: scale(0.75);
+    opacity: 0.4;
+  }
+  60% {
+    transform: scale(1.15);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+.chest-reveal-burst {
+  padding: 12px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fef08a 0%, #fde68a 45%, transparent 72%);
+}
+
+.chest-opened-pop {
+  animation: chestPopReveal 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.chest-mystery-prize {
+  background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%);
+  border: 2px solid #d97706;
+  border-radius: 12px;
+  padding: 8px 14px;
+  font-weight: 800;
+  font-size: 0.92rem;
+  color: #78350f;
+  text-align: center;
+  animation: chestPopReveal 0.5s ease-out forwards;
 }
 
 /* ---------- Profile Modal ---------- */

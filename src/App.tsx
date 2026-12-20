@@ -24,7 +24,12 @@ import { HudBar } from './ui/HudBar';
 import { ProfileModal, type CloudSyncStatus } from './ui/ProfileModal';
 import { StageResultModal } from './ui/StageResultModal';
 import { StageSelectScreen } from './ui/StageSelectScreen';
-import { playClearChime } from './ui/soundEffects';
+import {
+  playClearChime,
+  resumeBanjoIfNeeded,
+  startBanjoMusic,
+  stopBanjoMusic,
+} from './ui/soundEffects';
 
 const MUTE_STORAGE_KEY = 'flabby_cow_muted';
 
@@ -54,6 +59,7 @@ interface StageResultState {
 interface ChestState {
   stageId: number;
   awardedBottles: number | null;
+  mysteryBonusLabel?: string | null;
 }
 
 type ActiveModal = 'none' | 'shop' | 'badges' | 'profile';
@@ -193,6 +199,25 @@ export function App() {
     };
   }, [runCloudSync]);
 
+  useEffect(() => {
+    if (muted) {
+      stopBanjoMusic();
+      return;
+    }
+    if (activeStageId === null) {
+      startBanjoMusic(false, 0.11);
+      const unlockAudio = () => {
+        resumeBanjoIfNeeded(false);
+      };
+      window.addEventListener('pointerdown', unlockAudio, { once: true });
+      window.addEventListener('keydown', unlockAudio, { once: true });
+      return () => {
+        window.removeEventListener('pointerdown', unlockAudio);
+        window.removeEventListener('keydown', unlockAudio);
+      };
+    }
+  }, [activeStageId, muted]);
+
   const toggleMute = useCallback(() => {
     setMuted((prev) => {
       const next = !prev;
@@ -323,6 +348,7 @@ export function App() {
       setPendingChest({
         stageId: pendingChest.stageId,
         awardedBottles: res.awardedBottles,
+        mysteryBonusLabel: res.mysteryBonusLabel,
       });
     }
   }, [pendingChest, muted, persistSave]);
@@ -457,6 +483,8 @@ export function App() {
         <ChestModal
           stageId={pendingChest.stageId}
           awardedBottles={pendingChest.awardedBottles}
+          mysteryBonusLabel={pendingChest.mysteryBonusLabel}
+          muted={muted}
           onOpenChest={handleOpenChest}
           onClose={() => setPendingChest(null)}
         />

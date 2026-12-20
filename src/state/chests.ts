@@ -1,5 +1,5 @@
-import { PINTS_PER_BOTTLE } from './economy';
-import type { ChestClaimResult, SaveData } from './types';
+import { PINTS_PER_BOTTLE, UPGRADE_CONFIGS, UPGRADE_MAX_LEVEL } from './economy';
+import type { ChestClaimResult, SaveData, UpgradeId } from './types';
 
 interface ChestRewardRange {
   minBottles: number;
@@ -53,14 +53,34 @@ export function claimChest(
   }
 
   const awardedBottles = getChestRewardBottles(stageId, rng);
-  const awardedPints = awardedBottles * PINTS_PER_BOTTLE;
+  let awardedPints = awardedBottles * PINTS_PER_BOTTLE;
+
+  const upgradeIds = Object.keys(UPGRADE_CONFIGS) as UpgradeId[];
+  const eligibleUpgrades = upgradeIds.filter((id) => save.upgrades[id] < UPGRADE_MAX_LEVEL);
+  let nextUpgrades = save.upgrades;
+  let mysteryBonusLabel: string;
+
+  if (eligibleUpgrades.length > 0) {
+    const idx = Math.floor(Math.min(0.999999, Math.max(0, rng())) * eligibleUpgrades.length);
+    const chosenId = eligibleUpgrades[idx];
+    nextUpgrades = {
+      ...save.upgrades,
+      [chosenId]: save.upgrades[chosenId] + 1,
+    };
+    mysteryBonusLabel = `🎁 Free Farm Upgrade: +1 ${UPGRADE_CONFIGS[chosenId].name}!`;
+  } else {
+    awardedPints += 2 * PINTS_PER_BOTTLE;
+    mysteryBonusLabel = '🌟 Golden Stash: +2 Extra Milk Bottles!';
+  }
 
   return {
     claimed: true,
     awardedBottles,
+    mysteryBonusLabel,
     save: {
       ...save,
       milkPints: save.milkPints + awardedPints,
+      upgrades: nextUpgrades,
       claimedChests: [...save.claimedChests, stageId],
     },
   };

@@ -128,7 +128,7 @@ export function StageResultModal({
           </div>
 
           <div className="nerd-stats-card">
-            <div className="nerd-stats-title">Dairy Telemetry</div>
+            <div className="nerd-stats-title">Dairy Diary</div>
             <div className="nerd-stats-grid">
               <div className="nerd-stat">
                 <span className="nerd-stat-label">Clicks / Min</span>

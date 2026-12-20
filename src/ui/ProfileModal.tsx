@@ -137,7 +137,7 @@ export function ProfileModal({
 
         <div className="modal-body">
           <div className="nerd-stats-card">
-            <div className="nerd-stats-title">Career Dairy Telemetry</div>
+            <div className="nerd-stats-title">Career Dairy Diary</div>
             <div className="nerd-stats-grid">
               <div className="nerd-stat">
                 <span className="nerd-stat-label">Runs / Cleared</span>

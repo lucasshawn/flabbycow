@@ -95,6 +95,7 @@ export interface ChestClaimResult {
   save: SaveData;
   claimed: boolean;
   awardedBottles: number;
+  mysteryBonusLabel?: string;
 }
 
 /** Metadata describing an unlockable achievement badge. */

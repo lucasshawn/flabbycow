@@ -28,7 +28,7 @@ function getAudioContext(): AudioContext | null {
   return sharedAudioCtx;
 }
 
-/** Plays a liquid milk "sploosh" sound when a cow is tapped. */
+/** Plays a bubbly cartoon water "sploosh" sound when a cow is tapped. */
 export function playPopSound(muted: boolean): void {
   if (muted) {
     return;
@@ -42,12 +42,30 @@ export function playPopSound(muted: boolean): void {
 
     const now = ctx.currentTime;
 
-    // 1) Short filtered noise burst for the wet milk splash
-    const sampleCount = Math.floor(ctx.sampleRate * 0.08);
+    // 1) Cartoon water droplet / bubble pitch bounce
+    const dropOsc = ctx.createOscillator();
+    const dropGain = ctx.createGain();
+    dropOsc.type = 'sine';
+    dropOsc.frequency.setValueAtTime(210, now);
+    dropOsc.frequency.exponentialRampToValueAtTime(740, now + 0.045);
+    dropOsc.frequency.exponentialRampToValueAtTime(420, now + 0.085);
+    dropOsc.frequency.exponentialRampToValueAtTime(940, now + 0.13);
+
+    dropGain.gain.setValueAtTime(0.001, now);
+    dropGain.gain.linearRampToValueAtTime(0.22, now + 0.012);
+    dropGain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+
+    dropOsc.connect(dropGain);
+    dropGain.connect(ctx.destination);
+    dropOsc.start(now);
+    dropOsc.stop(now + 0.145);
+
+    // 2) Soft resonant water splash shimmer
+    const sampleCount = Math.floor(ctx.sampleRate * 0.11);
     const noiseBuffer = ctx.createBuffer(1, sampleCount, ctx.sampleRate);
     const channelData = noiseBuffer.getChannelData(0);
     for (let i = 0; i < sampleCount; i++) {
-      channelData[i] = (Math.random() * 2 - 1) * (1 - i / sampleCount);
+      channelData[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / sampleCount, 1.8);
     }
 
     const noiseSrc = ctx.createBufferSource();
@@ -55,35 +73,52 @@ export function playPopSound(muted: boolean): void {
 
     const filter = ctx.createBiquadFilter();
     filter.type = 'bandpass';
-    filter.frequency.setValueAtTime(1400, now);
-    filter.frequency.exponentialRampToValueAtTime(480, now + 0.08);
-    filter.Q.setValueAtTime(1.8, now);
+    filter.frequency.setValueAtTime(520, now);
+    filter.frequency.exponentialRampToValueAtTime(1650, now + 0.11);
+    filter.Q.setValueAtTime(3.2, now);
 
     const splashGain = ctx.createGain();
-    splashGain.gain.setValueAtTime(0.28, now);
-    splashGain.gain.exponentialRampToValueAtTime(0.001, now + 0.085);
+    splashGain.gain.setValueAtTime(0.14, now);
+    splashGain.gain.exponentialRampToValueAtTime(0.001, now + 0.115);
 
     noiseSrc.connect(filter);
     filter.connect(splashGain);
     splashGain.connect(ctx.destination);
     noiseSrc.start(now);
-
-    // 2) Bubbly liquid bloop undertone
-    const osc = ctx.createOscillator();
-    const bloopGain = ctx.createGain();
-    osc.type = 'sine';
-    osc.frequency.setValueAtTime(240, now);
-    osc.frequency.exponentialRampToValueAtTime(620, now + 0.07);
-
-    bloopGain.gain.setValueAtTime(0.16, now);
-    bloopGain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
-
-    osc.connect(bloopGain);
-    bloopGain.connect(ctx.destination);
-    osc.start(now);
-    osc.stop(now + 0.085);
   } catch {
     // Ignore audio errors on locked or unsupported contexts.
+  }
+}
+
+/** Plays a quick rising sparkle drumroll while a Barn Chest is cracking open. */
+export function playChestDrumroll(muted: boolean): void {
+  if (muted) {
+    return;
+  }
+
+  try {
+    const ctx = getAudioContext();
+    if (!ctx) {
+      return;
+    }
+
+    const now = ctx.currentTime;
+    const steps = [261.63, 293.66, 329.63, 392.0, 440.0, 523.25];
+    steps.forEach((freq, i) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      const start = now + i * 0.095;
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(freq, start);
+      gain.gain.setValueAtTime(0.09, start);
+      gain.gain.exponentialRampToValueAtTime(0.001, start + 0.09);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(start);
+      osc.stop(start + 0.1);
+    });
+  } catch {
+    // Ignore audio errors.
   }
 }
 
@@ -183,7 +218,7 @@ export function playTimeoutSound(muted: boolean): void {
 let banjoAudio: HTMLAudioElement | null = null;
 let banjoWantsPlay = false;
 let fadeIntervalId: number | null = null;
-const BANJO_DEFAULT_VOLUME = 0.18;
+let targetBanjoVolume = 0.18;
 
 function clearFadeInterval(): void {
   if (fadeIntervalId !== null && typeof window !== 'undefined') {
@@ -199,14 +234,15 @@ function getBanjoAudio(): HTMLAudioElement | null {
   if (!banjoAudio) {
     banjoAudio = new Audio('/audio/banjo-loop.mp3');
     banjoAudio.loop = true;
-    banjoAudio.volume = BANJO_DEFAULT_VOLUME;
+    banjoAudio.volume = targetBanjoVolume;
   }
   return banjoAudio;
 }
 
-/** Starts looping the banjo gameplay MP3 unless muted. */
-export function startBanjoMusic(muted: boolean): void {
+/** Starts or updates the looping banjo MP3 at the requested volume unless muted. */
+export function startBanjoMusic(muted: boolean, volume = 0.18): void {
   clearFadeInterval();
+  targetBanjoVolume = Math.max(0, Math.min(1, volume));
   if (muted) {
     stopBanjoMusic();
     return;
@@ -218,11 +254,13 @@ export function startBanjoMusic(muted: boolean): void {
     if (!audio) {
       return;
     }
-    audio.volume = BANJO_DEFAULT_VOLUME;
+    audio.volume = targetBanjoVolume;
     audio.muted = false;
-    void audio.play().catch(() => {
-      // Autoplay may be blocked until first tap; retried in resumeBanjoIfNeeded().
-    });
+    if (audio.paused) {
+      void audio.play().catch(() => {
+        // Autoplay may be blocked until first tap; retried in resumeBanjoIfNeeded().
+      });
+    }
   } catch {
     // Ignore audio errors.
   }
@@ -236,7 +274,7 @@ export function resumeBanjoIfNeeded(muted: boolean): void {
   try {
     const audio = getBanjoAudio();
     if (audio && audio.paused) {
-      audio.volume = BANJO_DEFAULT_VOLUME;
+      audio.volume = targetBanjoVolume;
       void audio.play().catch(() => {});
     }
   } catch {
@@ -244,7 +282,7 @@ export function resumeBanjoIfNeeded(muted: boolean): void {
   }
 }
 
-/** Smoothly fades out the banjo music over `durationMs`, then pauses and rewinds. */
+/** Smoothly fades out the banjo music over `durationMs`, then pauses. */
 export function fadeOutBanjoMusic(durationMs = 550): void {
   banjoWantsPlay = false;
   clearFadeInterval();
@@ -270,21 +308,19 @@ export function fadeOutBanjoMusic(durationMs = 550): void {
     if (step >= steps) {
       clearFadeInterval();
       banjoAudio.pause();
-      banjoAudio.currentTime = 0;
-      banjoAudio.volume = BANJO_DEFAULT_VOLUME;
+      banjoAudio.volume = targetBanjoVolume;
     }
   }, stepMs);
 }
 
-/** Stops and rewinds the banjo gameplay MP3. */
+/** Stops the banjo gameplay MP3. */
 export function stopBanjoMusic(): void {
   banjoWantsPlay = false;
   clearFadeInterval();
   try {
     if (banjoAudio) {
       banjoAudio.pause();
-      banjoAudio.currentTime = 0;
-      banjoAudio.volume = BANJO_DEFAULT_VOLUME;
+      banjoAudio.volume = targetBanjoVolume;
     }
   } catch {
     // Ignore audio errors.

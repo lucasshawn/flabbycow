@@ -173,11 +173,8 @@ export function CorralCanvas({
       stopBanjoMusic();
       return;
     }
-    startBanjoMusic(muted);
-    return () => {
-      stopBanjoMusic();
-    };
-  }, [muted, stage, runKey]);
+    startBanjoMusic(muted, 0.18);
+  }, [muted]);
 
   useEffect(() => {
     let active = true;
@@ -229,6 +226,7 @@ export function CorralCanvas({
       window.clearTimeout(finishTimerRef.current);
       finishTimerRef.current = null;
     }
+    startBanjoMusic(mutedRef.current, 0.18);
 
     const initialSnap = engine.getSnapshot();
     let lastShownSecond = Math.ceil(initialSnap.timeRemaining);
