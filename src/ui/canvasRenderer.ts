@@ -291,17 +291,17 @@ function drawLassoRope(
   ctx.save();
 
   // Dark rope shadow/core
-  ctx.lineWidth = 3.5;
+  ctx.lineWidth = 2.6;
   ctx.strokeStyle = '#6b4423';
   ctx.beginPath();
   ctx.arc(x, y, radius, 0, Math.PI * 2);
   ctx.stroke();
 
   // Braided hemp rope strands (dashed light/tan twist)
-  ctx.lineWidth = 2.2;
+  ctx.lineWidth = 1.6;
   ctx.strokeStyle = '#f3d28c';
   if (typeof ctx.setLineDash === 'function') {
-    ctx.setLineDash([4, 3]);
+    ctx.setLineDash([3, 2.5]);
   }
   ctx.beginPath();
   ctx.arc(x, y, radius, 0, Math.PI * 2);
@@ -315,11 +315,11 @@ function drawLassoRope(
   const ky = y + radius * 0.72;
   ctx.fillStyle = '#8c5828';
   ctx.beginPath();
-  ctx.arc(kx, ky, 2.6, 0, Math.PI * 2);
+  ctx.arc(kx, ky, 1.8, 0, Math.PI * 2);
   ctx.fill();
 
   // Loose wavy S-curve rope tail (not a stiff handle)
-  ctx.lineWidth = 2.6;
+  ctx.lineWidth = 2;
   ctx.strokeStyle = '#c8964e';
   ctx.beginPath();
   ctx.moveTo(kx, ky);
