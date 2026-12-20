@@ -26,8 +26,9 @@ export function HudBar({
   onToggleMute,
   onExitStage,
 }: HudBarProps) {
-  const totalBottles = Math.max(1, Math.ceil(totalRequiredCows / PINTS_PER_BOTTLE));
-  const fills = getBottleFillPercentages(cowsClicked, totalBottles);
+  const maxBottles = Math.max(1, Math.ceil(totalRequiredCows / PINTS_PER_BOTTLE));
+  const visibleBottles = Math.min(maxBottles, Math.floor(cowsClicked / PINTS_PER_BOTTLE) + 1);
+  const fills = getBottleFillPercentages(cowsClicked, visibleBottles);
   const bottlesDisplay = (cowsClicked / PINTS_PER_BOTTLE).toFixed(1).replace(/\.0$/, '');
   const isLowTime = timeRemaining <= 5;
 

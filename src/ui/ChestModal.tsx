@@ -90,11 +90,43 @@ export function ChestModal({
             ) : (
               <>
                 <div className="chest-reveal-burst">
-                  <img
-                    src="/sprites/barn-chest.png"
-                    alt="Opened Barn Chest"
+                  <svg
+                    viewBox="0 0 64 64"
                     className="chest-img chest-opened-pop"
-                  />
+                    role="img"
+                    aria-label="Opened Barn Chest"
+                  >
+                    {/* Open wooden lid tilted back */}
+                    <path
+                      d="M10 24 L16 8 L50 8 L54 24 Z"
+                      fill="#92400e"
+                      stroke="#451a03"
+                      strokeWidth="2.5"
+                      strokeLinejoin="round"
+                    />
+                    <path d="M16 14 L50 14" stroke="#f59e0b" strokeWidth="2.5" />
+                    {/* Dark chest interior */}
+                    <rect x="10" y="24" width="44" height="10" fill="#451a03" />
+                    {/* Glowing treasure & milk peeking out */}
+                    <circle cx="24" cy="26" r="5" fill="#fbbf24" />
+                    <circle cx="33" cy="24" r="6" fill="#fef08a" />
+                    <circle cx="42" cy="26" r="5" fill="#fbbf24" />
+                    <rect x="29" y="17" width="6" height="11" rx="2" fill="#fffdf7" stroke="#e2e8f0" strokeWidth="1.2" />
+                    {/* Chest base */}
+                    <rect
+                      x="10"
+                      y="30"
+                      width="44"
+                      height="24"
+                      rx="3"
+                      fill="#b45309"
+                      stroke="#451a03"
+                      strokeWidth="2.5"
+                    />
+                    {/* Gold trim & clasp */}
+                    <rect x="10" y="30" width="44" height="4" fill="#f59e0b" />
+                    <rect x="28" y="29" width="8" height="9" rx="2" fill="#fbbf24" stroke="#78350f" strokeWidth="1.5" />
+                  </svg>
                 </div>
                 <div className="chest-jackpot milk-amount-inline" style={{ justifyContent: 'center' }}>
                   <span>+{awardedBottles} ×</span>
