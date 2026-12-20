@@ -6,6 +6,7 @@ import type { UpgradeEffects } from '../state/types';
 import { loadSprites, renderCorral, type PopParticle, type SpriteAtlas } from './canvasRenderer';
 import { clientPointToLogical, computeCorralLayout, type CorralLayout } from './hudUtils';
 import {
+  fadeOutBanjoMusic,
   playClearChime,
   playPopSound,
   playTimeoutSound,
@@ -25,6 +26,8 @@ export interface StageFinishPayload {
   cowsClicked: number;
   cowsRemaining: number;
   timeRemaining: number;
+  totalTaps: number;
+  elapsedSec: number;
 }
 
 export interface CorralCanvasProps {
@@ -106,6 +109,8 @@ export function CorralCanvas({
   const spritesRef = useRef<SpriteAtlas>(EMPTY_ATLAS);
   const particlesRef = useRef<PopParticle[]>([]);
   const finishedRef = useRef(false);
+  const totalTapsRef = useRef(0);
+  const finishTimerRef = useRef<number | null>(null);
   const effectsRef = useRef(effects);
   const mutedRef = useRef(muted);
   const onHudUpdateRef = useRef(onHudUpdate);
@@ -138,18 +143,29 @@ export function CorralCanvas({
     }
 
     finishedRef.current = true;
-    stopBanjoMusic();
+    fadeOutBanjoMusic(550);
     if (snapshot.status === 'cleared') {
       playClearChime(mutedRef.current);
     } else {
       playTimeoutSound(mutedRef.current);
     }
-    onStageEndRef.current({
+
+    const payload: StageFinishPayload = {
       status: snapshot.status,
       cowsClicked: snapshot.cowsClicked,
       cowsRemaining: snapshot.cowsRemaining,
       timeRemaining: snapshot.timeRemaining,
-    });
+      totalTaps: totalTapsRef.current,
+      elapsedSec: Math.max(0.1, snapshot.durationSec - snapshot.timeRemaining),
+    };
+
+    if (finishTimerRef.current !== null) {
+      window.clearTimeout(finishTimerRef.current);
+    }
+    finishTimerRef.current = window.setTimeout(() => {
+      finishTimerRef.current = null;
+      onStageEndRef.current(payload);
+    }, 600);
   };
 
   useEffect(() => {
@@ -208,6 +224,11 @@ export function CorralCanvas({
     engineRef.current = engine;
     particlesRef.current = [];
     finishedRef.current = false;
+    totalTapsRef.current = 0;
+    if (finishTimerRef.current !== null) {
+      window.clearTimeout(finishTimerRef.current);
+      finishTimerRef.current = null;
+    }
 
     const initialSnap = engine.getSnapshot();
     let lastShownSecond = Math.ceil(initialSnap.timeRemaining);
@@ -283,6 +304,10 @@ export function CorralCanvas({
     return () => {
       cancelAnimationFrame(rafId);
       resizeObserver?.disconnect();
+      if (finishTimerRef.current !== null) {
+        window.clearTimeout(finishTimerRef.current);
+        finishTimerRef.current = null;
+      }
       engineRef.current = null;
     };
   }, [registry, stage, runKey]);
@@ -295,6 +320,7 @@ export function CorralCanvas({
     }
 
     resumeBanjoIfNeeded(mutedRef.current);
+    totalTapsRef.current += 1;
 
     const rect = canvas.getBoundingClientRect();
     const layout = layoutRef.current;

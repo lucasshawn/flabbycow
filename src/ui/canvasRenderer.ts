@@ -192,28 +192,38 @@ function drawCowLegs(
   spriteSize: number,
   stridePhase: number
 ): void {
-  const swingA = Math.sin(stridePhase) * (spriteSize * 0.13);
-  const swingB = Math.sin(stridePhase + Math.PI) * (spriteSize * 0.13);
-  const legW = Math.max(3, spriteSize * 0.12);
+  // Torso center in cow-standard.png is around x = -0.12 * spriteSize, belly bottom around y = +0.20 * spriteSize
+  const swingA = Math.sin(stridePhase) * 0.28;
+  const swingB = Math.sin(stridePhase + Math.PI) * 0.28;
+  const legW = Math.max(3, spriteSize * 0.1);
   const legH = Math.max(5, spriteSize * 0.22);
-  const legY = spriteSize * 0.15;
+  const hipY = spriteSize * 0.13;
 
-  // Back pair (darker for depth)
-  ctx.fillStyle = '#332924';
-  ctx.fillRect(-spriteSize * 0.27 + swingB * 0.7, legY - 1, legW, legH);
-  ctx.fillRect(spriteSize * 0.13 + swingA * 0.7, legY - 1, legW, legH);
+  const drawSingleLeg = (hipX: number, angle: number, isBack: boolean) => {
+    ctx.save();
+    ctx.translate(hipX, hipY);
+    ctx.rotate(angle);
+    if (isBack) {
+      ctx.fillStyle = '#c8bfb2';
+      ctx.fillRect(-legW / 2, 0, legW, legH * 0.62);
+      ctx.fillStyle = '#2d2420';
+      ctx.fillRect(-legW / 2, legH * 0.62, legW, legH * 0.36);
+    } else {
+      ctx.fillStyle = '#fffbf2';
+      ctx.fillRect(-legW / 2, 0, legW, legH * 0.64);
+      ctx.fillStyle = '#3a302b';
+      ctx.fillRect(-legW / 2, legH * 0.64, legW, legH * 0.36);
+    }
+    ctx.restore();
+  };
 
-  // Front pair (white leg + dark hoof, tucked directly into cow belly)
-  const frontOffsets = [
-    { x: -spriteSize * 0.21 + swingA, y: legY },
-    { x: spriteSize * 0.19 + swingB, y: legY },
-  ];
-  for (const leg of frontOffsets) {
-    ctx.fillStyle = '#f8fafc';
-    ctx.fillRect(leg.x, leg.y, legW, legH * 0.62);
-    ctx.fillStyle = '#1c1917';
-    ctx.fillRect(leg.x, leg.y + legH * 0.62, legW, legH * 0.38);
-  }
+  // Back pair (hind + front-far)
+  drawSingleLeg(-spriteSize * 0.24, swingB * 0.85, true);
+  drawSingleLeg(-spriteSize * 0.01, swingA * 0.85, true);
+
+  // Front pair (hind-near + front-near)
+  drawSingleLeg(-spriteSize * 0.20, swingA, false);
+  drawSingleLeg(spriteSize * 0.03, swingB, false);
 }
 
 function drawCow(

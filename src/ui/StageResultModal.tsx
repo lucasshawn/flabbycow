@@ -1,7 +1,7 @@
-import { Award, Map as MapIcon, ArrowRight, RotateCcw } from 'lucide-react';
+import { ArrowRight, Award, Hourglass, Map as MapIcon, RotateCcw } from 'lucide-react';
 import type { EngineStatus } from '../engine/CorralEngine';
 import { BADGE_DEFINITIONS } from '../state/badges';
-import { getBottleBreakdown } from '../state/economy';
+import { PINTS_PER_BOTTLE } from '../state/economy';
 import type { BadgeId, StageOutcome } from '../state/types';
 
 export interface StageResultModalProps {
@@ -11,13 +11,31 @@ export interface StageResultModalProps {
   outcome: StageOutcome;
   goldenUddersLevel: number;
   newlyUnlockedBadges: BadgeId[];
+  totalTaps: number;
+  elapsedSec: number;
   hasNextStage: boolean;
   onNextStage: () => void;
   onRetry: () => void;
   onBackToMap: () => void;
 }
 
-/** End-of-stage summary modal showing milk earnings, pour-out penalty, new badges, and navigation. */
+function formatBottles(pints: number): string {
+  return (pints / PINTS_PER_BOTTLE).toFixed(1).replace(/\.0$/, '');
+}
+
+function BottleAmount({ prefix = '', pints }: { prefix?: string; pints: number }) {
+  return (
+    <span className="milk-amount-inline">
+      <span>
+        {prefix}
+        {formatBottles(pints)} ×
+      </span>
+      <img src="/sprites/milk-bottle.png" alt="bottle" className="inline-bottle-icon" />
+    </span>
+  );
+}
+
+/** End-of-stage summary modal showing milk earnings, penalty, nerd stats, new badges, and navigation. */
 export function StageResultModal({
   stageId,
   stageName,
@@ -25,20 +43,27 @@ export function StageResultModal({
   outcome,
   goldenUddersLevel,
   newlyUnlockedBadges,
+  totalTaps,
+  elapsedSec,
   hasNextStage,
   onNextStage,
   onRetry,
   onBackToMap,
 }: StageResultModalProps) {
-  const { fullBottles, remainderPints } = getBottleBreakdown(outcome.netPints);
   const goldenBonusPints = outcome.cleared ? Math.max(0, outcome.netPints - outcome.rawPints) : 0;
+
+  const hits = outcome.clickedPints;
+  const misses = Math.max(0, totalTaps - hits);
+  const accuracyPct = totalTaps > 0 ? Math.round((hits / totalTaps) * 100) : 0;
+  const clicksPerMin = Math.round((totalTaps / Math.max(0.5, elapsedSec)) * 60);
+  const secPerCow = hits > 0 ? (elapsedSec / hits).toFixed(2) : '—';
 
   const title =
     status === 'cleared'
       ? 'Stage Cleared!'
       : status === 'suddenDeath'
         ? 'Sudden Death!'
-        : 'Time Up!';
+        : "Time's Up!";
 
   const badgeDefs = newlyUnlockedBadges
     .map((id) => BADGE_DEFINITIONS.find((def) => def.id === id))
@@ -48,8 +73,9 @@ export function StageResultModal({
     <div className="modal-backdrop" role="dialog" aria-modal="true" aria-label={title}>
       <div className="modal-card">
         <div className="modal-header">
-          <h2 className="modal-title">
-            {status === 'cleared' ? '🎉' : '🥛'} {title}
+          <h2 className="modal-title" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            {status === 'cleared' ? '🎉' : <Hourglass size={20} />}
+            <span>{title}</span>
           </h2>
           <span style={{ fontSize: '0.82rem', fontWeight: 700, color: '#fde68a' }}>
             Stage {stageId}
@@ -63,36 +89,58 @@ export function StageResultModal({
 
           <div className="outcome-summary">
             <div className="outcome-row">
-              <span>Cows Clicked</span>
-              <span>+{outcome.clickedPints} pt</span>
+              <span>Milk Earned</span>
+              <BottleAmount prefix="+" pints={outcome.clickedPints} />
             </div>
 
             {outcome.cleared && (
               <div className="outcome-row bonus">
                 <span>Time Bonus</span>
-                <span>+{outcome.timeBonusPints} pt</span>
+                <BottleAmount prefix="+" pints={outcome.timeBonusPints} />
               </div>
             )}
 
             {!outcome.cleared && (
               <div className="outcome-row poured">
-                <span>Milk Poured Out</span>
-                <span>-{outcome.pouredOutPints} pt</span>
+                <span>Milk Penalty</span>
+                <BottleAmount prefix="-" pints={outcome.pouredOutPints} />
               </div>
             )}
 
             {outcome.cleared && goldenUddersLevel > 0 && (
               <div className="outcome-row bonus">
                 <span>Golden Udders (+{goldenUddersLevel * 15}%)</span>
-                <span>+{goldenBonusPints} pt</span>
+                <BottleAmount prefix="+" pints={goldenBonusPints} />
               </div>
             )}
 
             <div className="outcome-row total">
               <span>Net Milk Banked</span>
-              <span>
-                +{outcome.netPints} pt ({fullBottles}B{remainderPints > 0 ? ` +${remainderPints}/5` : ''})
-              </span>
+              <BottleAmount prefix="+" pints={outcome.netPints} />
+            </div>
+          </div>
+
+          <div className="nerd-stats-card">
+            <div className="nerd-stats-title">Nerd Stats</div>
+            <div className="nerd-stats-grid">
+              <div className="nerd-stat">
+                <span className="nerd-stat-label">Clicks / Min</span>
+                <span className="nerd-stat-val">{clicksPerMin}</span>
+              </div>
+              <div className="nerd-stat">
+                <span className="nerd-stat-label">Accuracy</span>
+                <span className="nerd-stat-val">{accuracyPct}%</span>
+              </div>
+              <div className="nerd-stat">
+                <span className="nerd-stat-label">Hits / Misses</span>
+                <span className="nerd-stat-val">
+                  {hits} / {misses}
+                </span>
+              </div>
+              <div className="nerd-stat">
+                <span className="nerd-stat-label">Pace</span>
+                <span className="nerd-stat-val">{secPerCow === '—' ? '—' : `${secPerCow}s/cow`}</span>
+              </div>
             </div>
           </div>
 

@@ -12,7 +12,6 @@ import {
 import type { StageDefinition } from '../packs/types';
 import { BADGE_DEFINITIONS } from '../state/badges';
 import { CHEST_STAGE_IDS } from '../state/chests';
-import { getBottleBreakdown } from '../state/economy';
 import type { SaveData } from '../state/types';
 import type { CloudSyncStatus } from './ProfileModal';
 
@@ -95,7 +94,7 @@ export function StageSelectScreen({
   onOpenProfile,
 }: StageSelectScreenProps) {
   const mapScrollRef = useRef<HTMLDivElement | null>(null);
-  const { fullBottles, remainderPints } = getBottleBreakdown(save.milkPints);
+  const bottlesDisplay = (save.milkPints / 5).toFixed(1).replace(/\.0$/, '');
   const profileLabel = !isSignedIn
     ? 'Guest'
     : syncStatus === 'syncing'
@@ -149,11 +148,8 @@ export function StageSelectScreen({
 
         <div className="meta-strip">
           <div className="milk-bank-pill" aria-label="Milk Bank">
-            <img src="/sprites/milk-bottle.png" alt="" />
-            <span>
-              {fullBottles} {fullBottles === 1 ? 'Bottle' : 'Bottles'}
-              {remainderPints > 0 ? ` + ${remainderPints}/5 pt` : ''}
-            </span>
+            <span>{bottlesDisplay} ×</span>
+            <img src="/sprites/milk-bottle.png" alt="milk bottles" />
           </div>
 
           <div className="streak-pill" aria-label="Daily Streak">

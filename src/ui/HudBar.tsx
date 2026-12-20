@@ -1,5 +1,5 @@
 import { ArrowLeft, Clock, Volume2, VolumeX } from 'lucide-react';
-import { getBottleBreakdown, PINTS_PER_BOTTLE } from '../state/economy';
+import { PINTS_PER_BOTTLE } from '../state/economy';
 import { formatTimerSeconds, getBottleFillPercentages } from './hudUtils';
 
 export interface HudBarProps {
@@ -28,7 +28,7 @@ export function HudBar({
 }: HudBarProps) {
   const totalBottles = Math.max(1, Math.ceil(totalRequiredCows / PINTS_PER_BOTTLE));
   const fills = getBottleFillPercentages(cowsClicked, totalBottles);
-  const { fullBottles, remainderPints } = getBottleBreakdown(cowsClicked);
+  const bottlesDisplay = (cowsClicked / PINTS_PER_BOTTLE).toFixed(1).replace(/\.0$/, '');
   const isLowTime = timeRemaining <= 5;
 
   return (
@@ -145,7 +145,8 @@ export function HudBar({
           })}
         </div>
         <span className="hud-milk-count">
-          {fullBottles}B {remainderPints > 0 ? `+${remainderPints}/5` : ''}
+          {bottlesDisplay} ×
+          <img src="/sprites/milk-bottle.png" alt="milk" className="inline-bottle-icon" />
         </span>
       </div>
     </header>

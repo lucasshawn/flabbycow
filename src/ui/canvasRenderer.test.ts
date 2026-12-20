@@ -216,7 +216,7 @@ describe('renderCorral', () => {
     const cow1Bob = Math.abs(Math.sin(timeMs * 0.016 * speedFactor1 + 1.7)) * -2.6;
     expect(ctx.translate).toHaveBeenCalledWith(120, 200 + cow0Bob);
     expect(ctx.translate).toHaveBeenCalledWith(260, 310 + cow1Bob);
-    expect(ctx.rotate).toHaveBeenCalledTimes(2);
+    expect(ctx.rotate).toHaveBeenCalledTimes(10);
 
     // Cow sprite draw sizes = radius * 2.15
     const cowDraws = ctx.drawImage.mock.calls.filter((call) => call[0] === cowStandard);

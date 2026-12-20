@@ -189,13 +189,7 @@ function buildCowSprite() {
   c.fillRect(3, 14, 3, 2, '#fffbf2');
   c.fillRect(2, 13, 2, 3, '#262326');
 
-  // Hooves / stubby legs
-  c.fillRect(7, 23, 3, 3, '#dfd6c8');
-  c.fillRect(7, 25, 3, 2, '#3a302b');
-  c.fillRect(15, 23, 3, 3, '#dfd6c8');
-  c.fillRect(15, 25, 3, 2, '#3a302b');
-
-  // Chubby cream-white body
+  // Chubby cream-white body (legs are animated dynamically in canvasRenderer.ts)
   c.fillEllipse(12, 18, 7.5, 6.2, '#fffbf2');
   // Subtle underside belly shade
   c.fillEllipse(12, 21.5, 5.8, 2.5, '#ebe2d4');

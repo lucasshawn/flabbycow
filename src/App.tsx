@@ -47,6 +47,8 @@ interface StageResultState {
   outcome: StageOutcome;
   goldenUddersLevel: number;
   newlyUnlockedBadges: BadgeId[];
+  totalTaps: number;
+  elapsedSec: number;
 }
 
 interface ChestState {
@@ -283,6 +285,8 @@ export function App() {
         outcome,
         goldenUddersLevel,
         newlyUnlockedBadges: badgeRes.newlyUnlocked,
+        totalTaps: payload.totalTaps,
+        elapsedSec: payload.elapsedSec,
       });
 
       if (cleared && isChestEligible(badgeRes.save, activeStage.id)) {
@@ -452,6 +456,8 @@ export function App() {
           outcome={stageResult.outcome}
           goldenUddersLevel={stageResult.goldenUddersLevel}
           newlyUnlockedBadges={stageResult.newlyUnlockedBadges}
+          totalTaps={stageResult.totalTaps}
+          elapsedSec={stageResult.elapsedSec}
           hasNextStage={Boolean(registry.getStage(stageResult.stage.id + 1))}
           onNextStage={handleNextStage}
           onRetry={handleRetryStage}
