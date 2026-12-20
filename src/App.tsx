@@ -1,122 +1,459 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import './App.css'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import type { User } from '@supabase/supabase-js';
+import { X } from 'lucide-react';
+import { isCloudEnabled, supabase } from './cloud/supabaseClient';
+import { pushCloudSave, syncOnSignIn } from './cloud/syncService';
+import { PackRegistry } from './packs/registry';
+import { corePack } from './packs/core';
+import type { StageDefinition } from './packs/types';
+import { evaluateBadges } from './state/badges';
+import { claimChest, isChestEligible } from './state/chests';
+import {
+  computeStageOutcome,
+  getUpgradeEffects,
+  purchaseUpgrade,
+} from './state/economy';
+import { loadLocalSave, saveLocalSave } from './state/storage';
+import { applyDailyStreak, getLocalIsoDate } from './state/streaks';
+import type { BadgeId, SaveData, StageOutcome, UpgradeId } from './state/types';
+import { BadgesModal } from './ui/BadgesModal';
+import { BarnShopModal } from './ui/BarnShopModal';
+import { ChestModal } from './ui/ChestModal';
+import { CorralCanvas, type HudSnapshot, type StageFinishPayload } from './ui/CorralCanvas';
+import { HudBar } from './ui/HudBar';
+import { ProfileModal, type CloudSyncStatus } from './ui/ProfileModal';
+import { StageResultModal } from './ui/StageResultModal';
+import { StageSelectScreen } from './ui/StageSelectScreen';
+import { playClearChime } from './ui/soundEffects';
 
-function App() {
-  const [count, setCount] = useState(0)
+const MUTE_STORAGE_KEY = 'flabby_cow_muted';
 
-  return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.tsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
+const registry = new PackRegistry();
+registry.registerPack(corePack);
+const ALL_STAGES = registry.getAllStages();
+const MAX_STAGE_ID = ALL_STAGES.reduce((max, s) => Math.max(max, s.id), 1);
 
-      <div className="ticks"></div>
-
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
-
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
-  )
+function loadInitialMuted(): boolean {
+  try {
+    return typeof localStorage !== 'undefined' && localStorage.getItem(MUTE_STORAGE_KEY) === '1';
+  } catch {
+    return false;
+  }
 }
 
-export default App
+interface StageResultState {
+  stage: StageDefinition;
+  status: StageFinishPayload['status'];
+  outcome: StageOutcome;
+  goldenUddersLevel: number;
+  newlyUnlockedBadges: BadgeId[];
+}
+
+interface ChestState {
+  stageId: number;
+  awardedBottles: number | null;
+}
+
+type ActiveModal = 'none' | 'shop' | 'badges' | 'profile';
+
+export function App() {
+  const [save, setSave] = useState<SaveData>(() => loadLocalSave());
+  const saveRef = useRef<SaveData>(save);
+
+  useEffect(() => {
+    saveRef.current = save;
+  }, [save]);
+
+  const [muted, setMuted] = useState<boolean>(() => loadInitialMuted());
+  const [streakToast, setStreakToast] = useState<{ streak: number; bottles: number } | null>(null);
+  const [activeModal, setActiveModal] = useState<ActiveModal>('none');
+  const [activeStageId, setActiveStageId] = useState<number | null>(null);
+  const [runKey, setRunKey] = useState<number>(0);
+  const [hud, setHud] = useState<HudSnapshot>({
+    timeRemaining: 30,
+    cowsClicked: 0,
+    cowsRemaining: 0,
+  });
+  const [pendingChest, setPendingChest] = useState<ChestState | null>(null);
+  const [stageResult, setStageResult] = useState<StageResultState | null>(null);
+
+  const [user, setUser] = useState<User | null>(null);
+  const userRef = useRef<User | null>(null);
+
+  useEffect(() => {
+    userRef.current = user;
+  }, [user]);
+
+  const [syncStatus, setSyncStatus] = useState<CloudSyncStatus>(() =>
+    isCloudEnabled() ? 'idle' : 'local-only'
+  );
+
+  const persistSave = useCallback((nextSave: SaveData) => {
+    saveRef.current = nextSave;
+    setSave(nextSave);
+    saveLocalSave(nextSave);
+
+    const activeUser = userRef.current;
+    if (activeUser && isCloudEnabled()) {
+      setSyncStatus('syncing');
+      const displayName = (activeUser.user_metadata?.full_name as string | undefined) ?? null;
+      void pushCloudSave(activeUser.id, nextSave, displayName)
+        .then(() => setSyncStatus('synced'))
+        .catch(() => setSyncStatus('error'));
+    }
+  }, []);
+
+  // Apply daily streak on initial mount
+  useEffect(() => {
+    const today = getLocalIsoDate();
+    const streakRes = applyDailyStreak(saveRef.current, today);
+    if (streakRes.save !== saveRef.current) {
+      const badgeRes = evaluateBadges(streakRes.save, {});
+      saveRef.current = badgeRes.save;
+      setSave(badgeRes.save);
+      saveLocalSave(badgeRes.save);
+
+      if (streakRes.awardedBottles > 0) {
+        setStreakToast({
+          streak: badgeRes.save.streakCount,
+          bottles: streakRes.awardedBottles,
+        });
+      }
+    }
+  }, []);
+
+  // Auto-dismiss streak toast
+  useEffect(() => {
+    if (!streakToast) {
+      return;
+    }
+    const timer = window.setTimeout(() => setStreakToast(null), 5000);
+    return () => window.clearTimeout(timer);
+  }, [streakToast]);
+
+  const runCloudSync = useCallback(async (signedInUser: User) => {
+    setSyncStatus('syncing');
+    const displayName = (signedInUser.user_metadata?.full_name as string | undefined) ?? null;
+    try {
+      const merged = await syncOnSignIn(saveRef.current, signedInUser.id, displayName);
+      saveRef.current = merged;
+      setSave(merged);
+      saveLocalSave(merged);
+      setSyncStatus('synced');
+    } catch {
+      setSyncStatus('error');
+    }
+  }, []);
+
+  // Supabase auth session listener & automatic cloud save merge
+  useEffect(() => {
+    if (!supabase) {
+      return;
+    }
+
+    let mounted = true;
+    let lastSyncedUserId: string | null = null;
+
+    const handleSessionUser = (sessionUser: User | null) => {
+      if (!mounted) {
+        return;
+      }
+      userRef.current = sessionUser;
+      setUser(sessionUser);
+
+      if (sessionUser) {
+        if (lastSyncedUserId !== sessionUser.id) {
+          lastSyncedUserId = sessionUser.id;
+          void runCloudSync(sessionUser);
+        }
+      } else {
+        lastSyncedUserId = null;
+        setSyncStatus('idle');
+      }
+    };
+
+    void supabase.auth.getSession().then(({ data }) => {
+      handleSessionUser(data.session?.user ?? null);
+    });
+
+    const { data: authListener } = supabase.auth.onAuthStateChange((_event, session) => {
+      handleSessionUser(session?.user ?? null);
+    });
+
+    return () => {
+      mounted = false;
+      authListener.subscription.unsubscribe();
+    };
+  }, [runCloudSync]);
+
+  const toggleMute = useCallback(() => {
+    setMuted((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem(MUTE_STORAGE_KEY, next ? '1' : '0');
+      } catch {
+        // Ignore storage errors
+      }
+      return next;
+    });
+  }, []);
+
+  const activeStage = useMemo(
+    () => (activeStageId !== null ? registry.getStage(activeStageId) ?? null : null),
+    [activeStageId]
+  );
+
+  const effects = useMemo(() => getUpgradeEffects(save.upgrades), [save.upgrades]);
+
+  const totalRequiredCows = useMemo(() => {
+    if (!activeStage) {
+      return 0;
+    }
+    return activeStage.spawns.reduce((sum, spawn) => {
+      const cowType = registry.getCowType(spawn.cowTypeId);
+      return cowType?.isRequiredToClear ? sum + spawn.count : sum;
+    }, 0);
+  }, [activeStage]);
+
+  const startStage = useCallback((stageId: number) => {
+    const stage = registry.getStage(stageId);
+    if (!stage) {
+      return;
+    }
+    setActiveModal('none');
+    setPendingChest(null);
+    setStageResult(null);
+    setActiveStageId(stageId);
+    setRunKey((k) => k + 1);
+  }, []);
+
+  const handleStageEnd = useCallback(
+    (payload: StageFinishPayload) => {
+      if (!activeStage) {
+        return;
+      }
+
+      const currentSave = saveRef.current;
+      const cleared = payload.status === 'cleared';
+      const goldenUddersLevel = currentSave.upgrades.goldenUdders;
+
+      const outcome = computeStageOutcome({
+        cleared,
+        cowsClicked: payload.cowsClicked,
+        cowsRemaining: payload.cowsRemaining,
+        timeRemaining: payload.timeRemaining,
+        goldenUddersLevel,
+      });
+
+      const nextClearedStages = cleared
+        ? Array.from(new Set([...currentSave.clearedStages, activeStage.id])).sort((a, b) => a - b)
+        : currentSave.clearedStages;
+
+      const nextUnlockedStage = cleared
+        ? Math.min(MAX_STAGE_ID, Math.max(currentSave.unlockedStage, activeStage.id + 1))
+        : currentSave.unlockedStage;
+
+      const nextConsecutiveClears = cleared ? currentSave.consecutiveClears + 1 : 0;
+
+      const updatedSave: SaveData = {
+        ...currentSave,
+        unlockedStage: nextUnlockedStage,
+        clearedStages: nextClearedStages,
+        milkPints: currentSave.milkPints + outcome.netPints,
+        consecutiveClears: nextConsecutiveClears,
+      };
+
+      const badgeRes = evaluateBadges(updatedSave, {
+        stageId: activeStage.id,
+        cleared,
+        timeRemaining: payload.timeRemaining,
+        consecutiveClears: nextConsecutiveClears,
+      });
+
+      persistSave(badgeRes.save);
+
+      setStageResult({
+        stage: activeStage,
+        status: payload.status,
+        outcome,
+        goldenUddersLevel,
+        newlyUnlockedBadges: badgeRes.newlyUnlocked,
+      });
+
+      if (cleared && isChestEligible(badgeRes.save, activeStage.id)) {
+        setPendingChest({
+          stageId: activeStage.id,
+          awardedBottles: null,
+        });
+      }
+    },
+    [activeStage, persistSave]
+  );
+
+  const handleOpenChest = useCallback(() => {
+    if (!pendingChest || pendingChest.awardedBottles !== null) {
+      return;
+    }
+    const res = claimChest(saveRef.current, pendingChest.stageId);
+    if (res.claimed) {
+      playClearChime(muted);
+      persistSave(res.save);
+      setPendingChest({
+        stageId: pendingChest.stageId,
+        awardedBottles: res.awardedBottles,
+      });
+    }
+  }, [pendingChest, muted, persistSave]);
+
+  const handlePurchaseUpgrade = useCallback(
+    (upgradeId: UpgradeId) => {
+      const res = purchaseUpgrade(saveRef.current, upgradeId);
+      if (!res.purchased) {
+        return;
+      }
+      const badgeRes = evaluateBadges(res.save, {});
+      persistSave(badgeRes.save);
+    },
+    [persistSave]
+  );
+
+  const handleExitToMap = useCallback(() => {
+    setPendingChest(null);
+    setStageResult(null);
+    setActiveStageId(null);
+  }, []);
+
+  const handleRetryStage = useCallback(() => {
+    setPendingChest(null);
+    setStageResult(null);
+    setRunKey((k) => k + 1);
+  }, []);
+
+  const handleNextStage = useCallback(() => {
+    if (!activeStage) {
+      return;
+    }
+    const nextId = activeStage.id + 1;
+    if (registry.getStage(nextId)) {
+      startStage(nextId);
+    } else {
+      handleExitToMap();
+    }
+  }, [activeStage, startStage, handleExitToMap]);
+
+  return (
+    <div className="app-shell">
+      {streakToast && (
+        <div className="streak-toast" role="status">
+          <div>
+            <div className="streak-toast-text">
+              🔥 Day {streakToast.streak} Daily Streak!
+            </div>
+            <div className="streak-toast-sub">
+              +{streakToast.bottles} Milk {streakToast.bottles === 1 ? 'Bottle' : 'Bottles'} added to your Milk Bank!
+            </div>
+          </div>
+          <button
+            type="button"
+            className="btn icon-btn"
+            onClick={() => setStreakToast(null)}
+            aria-label="Dismiss streak bonus"
+          >
+            <X size={16} />
+          </button>
+        </div>
+      )}
+
+      {activeStage ? (
+        <div className="play-screen">
+          <HudBar
+            stageId={activeStage.id}
+            stageName={activeStage.name}
+            timeRemaining={hud.timeRemaining}
+            cowsClicked={hud.cowsClicked}
+            cowsRemaining={hud.cowsRemaining}
+            totalRequiredCows={totalRequiredCows}
+            muted={muted}
+            onToggleMute={toggleMute}
+            onExitStage={handleExitToMap}
+          />
+          <CorralCanvas
+            registry={registry}
+            stage={activeStage}
+            effects={effects}
+            runKey={runKey}
+            muted={muted}
+            onHudUpdate={setHud}
+            onStageEnd={handleStageEnd}
+          />
+        </div>
+      ) : (
+        <StageSelectScreen
+          stages={ALL_STAGES}
+          save={save}
+          isSignedIn={Boolean(user)}
+          muted={muted}
+          onToggleMute={toggleMute}
+          onSelectStage={startStage}
+          onOpenShop={() => setActiveModal('shop')}
+          onOpenBadges={() => setActiveModal('badges')}
+          onOpenProfile={() => setActiveModal('profile')}
+        />
+      )}
+
+      {activeModal === 'shop' && (
+        <BarnShopModal
+          save={save}
+          onPurchase={handlePurchaseUpgrade}
+          onClose={() => setActiveModal('none')}
+        />
+      )}
+
+      {activeModal === 'badges' && (
+        <BadgesModal
+          unlockedBadges={save.badges}
+          onClose={() => setActiveModal('none')}
+        />
+      )}
+
+      {activeModal === 'profile' && (
+        <ProfileModal
+          user={user}
+          syncStatus={syncStatus}
+          onSyncNow={async () => {
+            if (userRef.current) {
+              await runCloudSync(userRef.current);
+            }
+          }}
+          onClose={() => setActiveModal('none')}
+        />
+      )}
+
+      {pendingChest && (
+        <ChestModal
+          stageId={pendingChest.stageId}
+          awardedBottles={pendingChest.awardedBottles}
+          onOpenChest={handleOpenChest}
+          onClose={() => setPendingChest(null)}
+        />
+      )}
+
+      {!pendingChest && stageResult && (
+        <StageResultModal
+          stageId={stageResult.stage.id}
+          stageName={stageResult.stage.name}
+          status={stageResult.status}
+          outcome={stageResult.outcome}
+          goldenUddersLevel={stageResult.goldenUddersLevel}
+          newlyUnlockedBadges={stageResult.newlyUnlockedBadges}
+          hasNextStage={Boolean(registry.getStage(stageResult.stage.id + 1))}
+          onNextStage={handleNextStage}
+          onRetry={handleRetryStage}
+          onBackToMap={handleExitToMap}
+        />
+      )}
+    </div>
+  );
+}
+
+export default App;
