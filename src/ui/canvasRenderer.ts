@@ -20,6 +20,7 @@ export interface PopParticle {
   maxLife: number;
   text?: string;
   color: string;
+  kind?: 'droplet' | 'text';
 }
 
 const SPRITE_PATHS: Record<keyof SpriteAtlas, string> = {
@@ -186,6 +187,35 @@ function drawFallbackCow(ctx: CanvasRenderingContext2D, size: number): void {
   ctx.fill();
 }
 
+function drawCowLegs(
+  ctx: CanvasRenderingContext2D,
+  spriteSize: number,
+  stridePhase: number
+): void {
+  const swingA = Math.sin(stridePhase) * (spriteSize * 0.14);
+  const swingB = Math.sin(stridePhase + Math.PI) * (spriteSize * 0.14);
+  const legW = Math.max(2.5, spriteSize * 0.11);
+  const legH = Math.max(4, spriteSize * 0.19);
+  const legY = spriteSize * 0.34;
+
+  // Back pair (darker for depth)
+  ctx.fillStyle = '#332924';
+  ctx.fillRect(-spriteSize * 0.28 + swingB * 0.7, legY - 1, legW, legH);
+  ctx.fillRect(spriteSize * 0.14 + swingA * 0.7, legY - 1, legW, legH);
+
+  // Front pair (white leg + dark hoof)
+  const frontOffsets = [
+    { x: -spriteSize * 0.22 + swingA, y: legY },
+    { x: spriteSize * 0.2 + swingB, y: legY },
+  ];
+  for (const leg of frontOffsets) {
+    ctx.fillStyle = '#f8fafc';
+    ctx.fillRect(leg.x, leg.y, legW, legH * 0.65);
+    ctx.fillStyle = '#1c1917';
+    ctx.fillRect(leg.x, leg.y + legH * 0.65, legW, legH * 0.4);
+  }
+}
+
 function drawCow(
   ctx: CanvasRenderingContext2D,
   cow: CowEntity,
@@ -193,7 +223,10 @@ function drawCow(
   cowSprite: HTMLImageElement | null,
   timeMs: number
 ): void {
-  const bobY = Math.sin(timeMs * 0.01 + index) * 2;
+  const speedFactor = Math.max(0.8, cow.baseSpeed / 70);
+  const stridePhase = timeMs * 0.016 * speedFactor + index * 1.7;
+  const bobY = Math.abs(Math.sin(stridePhase)) * -2.6;
+  const tilt = Math.sin(stridePhase) * 0.06;
   const spriteSize = cow.radius * 2.15;
 
   // Soft ground shadow oval
@@ -202,9 +235,9 @@ function drawCow(
   ctx.beginPath();
   ctx.ellipse(
     cow.x,
-    cow.y + cow.radius * 0.65,
+    cow.y + cow.radius * 0.68,
     cow.radius * 0.85,
-    cow.radius * 0.36,
+    cow.radius * 0.34,
     0,
     0,
     Math.PI * 2
@@ -212,15 +245,50 @@ function drawCow(
   ctx.fill();
   ctx.restore();
 
-  // Cow sprite flipped horizontally by cow.facing
+  // Animated trotting legs + cow sprite flipped horizontally by cow.facing
   ctx.save();
   ctx.translate(cow.x, cow.y + bobY);
   ctx.scale(cow.facing, 1);
+  ctx.rotate(tilt);
+  drawCowLegs(ctx, spriteSize, stridePhase);
   if (cowSprite) {
     ctx.drawImage(cowSprite, -spriteSize / 2, -spriteSize / 2, spriteSize, spriteSize);
   } else {
     drawFallbackCow(ctx, spriteSize);
   }
+  ctx.restore();
+}
+
+function drawMilkDroplet(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  vx: number,
+  vy: number,
+  scale: number,
+  color: string
+): void {
+  const r = 3.2 + 2.4 * scale;
+  const angle = Math.atan2(vy, vx) - Math.PI / 2;
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(angle);
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.moveTo(0, -r * 1.5);
+  ctx.quadraticCurveTo(r * 1.1, 0, 0, r);
+  ctx.quadraticCurveTo(-r * 1.1, 0, 0, -r * 1.5);
+  ctx.closePath();
+  ctx.fill();
+
+  // Crisp outline + milk highlight
+  ctx.lineWidth = 1;
+  ctx.strokeStyle = 'rgba(148, 163, 184, 0.7)';
+  ctx.stroke();
+  ctx.fillStyle = '#ffffff';
+  ctx.beginPath();
+  ctx.arc(-r * 0.25, r * 0.15, r * 0.24, 0, Math.PI * 2);
+  ctx.fill();
   ctx.restore();
 }
 
@@ -244,10 +312,7 @@ function drawParticles(ctx: CanvasRenderingContext2D, particles: readonly PopPar
       ctx.fillStyle = particle.color;
       ctx.fillText(particle.text, particle.x, particle.y);
     } else {
-      ctx.fillStyle = particle.color;
-      ctx.beginPath();
-      ctx.arc(particle.x, particle.y, 3 + 2 * alpha, 0, Math.PI * 2);
-      ctx.fill();
+      drawMilkDroplet(ctx, particle.x, particle.y, particle.vx, particle.vy, alpha, particle.color);
     }
 
     ctx.restore();

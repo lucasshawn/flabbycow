@@ -5,7 +5,13 @@ import type { StageDefinition } from '../packs/types';
 import type { UpgradeEffects } from '../state/types';
 import { loadSprites, renderCorral, type PopParticle, type SpriteAtlas } from './canvasRenderer';
 import { clientPointToLogical, computeCorralLayout, type CorralLayout } from './hudUtils';
-import { playClearChime, playPopSound, playTimeoutSound } from './soundEffects';
+import {
+  playClearChime,
+  playPopSound,
+  playTimeoutSound,
+  startBanjoMusic,
+  stopBanjoMusic,
+} from './soundEffects';
 
 export interface HudSnapshot {
   timeRemaining: number;
@@ -52,17 +58,18 @@ function spawnTapParticles(x: number, y: number): PopParticle[] {
     },
   ];
 
-  for (let i = 0; i < 6; i++) {
-    const angle = (Math.PI * 2 * i) / 6 + (Math.random() - 0.5) * 0.4;
-    const speed = 55 + Math.random() * 55;
+  for (let i = 0; i < 8; i++) {
+    const angle = (Math.PI * 2 * i) / 8 + (Math.random() - 0.5) * 0.35;
+    const speed = 65 + Math.random() * 65;
     particles.push({
       x,
       y,
       vx: Math.cos(angle) * speed,
-      vy: Math.sin(angle) * speed,
-      life: 0.35,
-      maxLife: 0.35,
-      color: i % 2 === 0 ? '#ffffff' : '#fef3c7',
+      vy: Math.sin(angle) * speed - 45,
+      life: 0.48,
+      maxLife: 0.48,
+      kind: 'droplet',
+      color: i % 2 === 0 ? '#ffffff' : '#fef9c3',
     });
   }
 
@@ -76,10 +83,12 @@ function stepParticles(particles: PopParticle[], dt: number): PopParticle[] {
     if (life <= 0) {
       continue;
     }
+    const nextVy = p.text ? p.vy : p.vy + 380 * dt;
     next.push({
       ...p,
       x: p.x + p.vx * dt,
-      y: p.y + p.vy * dt,
+      y: p.y + nextVy * dt,
+      vy: nextVy,
       life,
     });
   }
@@ -139,6 +148,7 @@ export function CorralCanvas({
     }
 
     finishedRef.current = true;
+    stopBanjoMusic();
     if (snapshot.status === 'cleared') {
       playClearChime(mutedRef.current);
     } else {
@@ -151,6 +161,17 @@ export function CorralCanvas({
       timeRemaining: snapshot.timeRemaining,
     });
   };
+
+  useEffect(() => {
+    if (finishedRef.current || muted) {
+      stopBanjoMusic();
+      return;
+    }
+    startBanjoMusic(muted);
+    return () => {
+      stopBanjoMusic();
+    };
+  }, [muted, stage, runKey]);
 
   useEffect(() => {
     let active = true;

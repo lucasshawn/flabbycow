@@ -29,12 +29,15 @@ function createMockContext() {
     restore: vi.fn(record('restore')),
     translate: vi.fn(record('translate')),
     scale: vi.fn(record('scale')),
+    rotate: vi.fn(record('rotate')),
     drawImage: vi.fn(record('drawImage')),
     fillRect: vi.fn(record('fillRect')),
     strokeRect: vi.fn(record('strokeRect')),
     beginPath: vi.fn(record('beginPath')),
+    closePath: vi.fn(record('closePath')),
     ellipse: vi.fn(record('ellipse')),
     arc: vi.fn(record('arc')),
+    quadraticCurveTo: vi.fn(record('quadraticCurveTo')),
     fill: vi.fn(record('fill')),
     stroke: vi.fn(record('stroke')),
     fillText: vi.fn(record('fillText')),
@@ -206,11 +209,14 @@ describe('renderCorral', () => {
     expect(ctx.scale).toHaveBeenCalledWith(1, 1);
     expect(ctx.scale).toHaveBeenCalledWith(-1, 1);
 
-    // Check bobbing translations for idx 0 and idx 1
-    const cow0Bob = Math.sin(timeMs * 0.01 + 0) * 2;
-    const cow1Bob = Math.sin(timeMs * 0.01 + 1) * 2;
+    // Check trotting bobbing translations and leg animation calls
+    const speedFactor0 = Math.max(0.8, 80 / 70);
+    const speedFactor1 = Math.max(0.8, 90 / 70);
+    const cow0Bob = Math.abs(Math.sin(timeMs * 0.016 * speedFactor0)) * -2.6;
+    const cow1Bob = Math.abs(Math.sin(timeMs * 0.016 * speedFactor1 + 1.7)) * -2.6;
     expect(ctx.translate).toHaveBeenCalledWith(120, 200 + cow0Bob);
     expect(ctx.translate).toHaveBeenCalledWith(260, 310 + cow1Bob);
+    expect(ctx.rotate).toHaveBeenCalledTimes(2);
 
     // Cow sprite draw sizes = radius * 2.15
     const cowDraws = ctx.drawImage.mock.calls.filter((call) => call[0] === cowStandard);
