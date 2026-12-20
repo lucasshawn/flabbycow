@@ -122,94 +122,45 @@ export function playChestDrumroll(muted: boolean): void {
   }
 }
 
-/** Plays an upbeat 4-note fanfare + warm moo when clearing a stage or opening a chest. */
+let morningLightAudio: HTMLAudioElement | null = null;
+let uneaseAudio: HTMLAudioElement | null = null;
+
+function playStingerFile(
+  cached: HTMLAudioElement | null,
+  src: string,
+  volume: number
+): HTMLAudioElement | null {
+  if (typeof window === 'undefined' || typeof Audio === 'undefined') {
+    return cached;
+  }
+  const audio = cached ?? new Audio(src);
+  audio.volume = volume;
+  audio.currentTime = 0;
+  void audio.play().catch(() => {});
+  return audio;
+}
+
+/** Plays "Morning light" when clearing a stage or opening a chest. */
 export function playClearChime(muted: boolean): void {
   if (muted) {
     return;
   }
 
   try {
-    const ctx = getAudioContext();
-    if (!ctx) {
-      return;
-    }
-
-    const now = ctx.currentTime;
-
-    // Gentle celebratory moo
-    const mooOsc = ctx.createOscillator();
-    const mooGain = ctx.createGain();
-    mooOsc.type = 'triangle';
-    mooOsc.frequency.setValueAtTime(160, now);
-    mooOsc.frequency.linearRampToValueAtTime(135, now + 0.25);
-    mooGain.gain.setValueAtTime(0.08, now);
-    mooGain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
-    mooOsc.connect(mooGain);
-    mooGain.connect(ctx.destination);
-    mooOsc.start(now);
-    mooOsc.stop(now + 0.29);
-
-    // 4-note victory fanfare (C5 - E5 - G5 - C6)
-    const fanfare = [
-      { freq: 523.25, delay: 0.0, dur: 0.14 },
-      { freq: 659.25, delay: 0.1, dur: 0.14 },
-      { freq: 783.99, delay: 0.2, dur: 0.16 },
-      { freq: 1046.5, delay: 0.32, dur: 0.38 },
-    ];
-    for (const note of fanfare) {
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      const start = now + note.delay;
-      osc.type = 'triangle';
-      osc.frequency.setValueAtTime(note.freq, start);
-      gain.gain.setValueAtTime(0.13, start);
-      gain.gain.exponentialRampToValueAtTime(0.001, start + note.dur);
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start(start);
-      osc.stop(start + note.dur + 0.02);
-    }
+    morningLightAudio = playStingerFile(morningLightAudio, '/audio/morning-light.mp3', 0.55);
   } catch {
     // Ignore audio errors.
   }
 }
 
-/** Plays a playful descending arcade fanfare on Time's Up or sudden death. */
+/** Plays "Unease" when running out of time or hitting sudden death. */
 export function playTimeoutSound(muted: boolean): void {
   if (muted) {
     return;
   }
 
   try {
-    const ctx = getAudioContext();
-    if (!ctx) {
-      return;
-    }
-
-    const now = ctx.currentTime;
-    const notes = [
-      { freq: 392.0, delay: 0.0, dur: 0.14 },
-      { freq: 369.99, delay: 0.14, dur: 0.14 },
-      { freq: 349.23, delay: 0.28, dur: 0.14 },
-      { freq: 311.13, delay: 0.42, dur: 0.36 },
-    ];
-
-    for (const note of notes) {
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      const start = now + note.delay;
-      osc.type = 'triangle';
-      osc.frequency.setValueAtTime(note.freq, start);
-      if (note.delay > 0.4) {
-        osc.frequency.linearRampToValueAtTime(note.freq * 0.92, start + note.dur);
-      }
-      gain.gain.setValueAtTime(0.11, start);
-      gain.gain.exponentialRampToValueAtTime(0.001, start + note.dur);
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start(start);
-      osc.stop(start + note.dur + 0.02);
-    }
+    uneaseAudio = playStingerFile(uneaseAudio, '/audio/unease.mp3', 0.55);
   } catch {
     // Ignore audio errors.
   }
