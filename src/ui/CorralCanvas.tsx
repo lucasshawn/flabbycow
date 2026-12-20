@@ -9,6 +9,7 @@ import {
   playClearChime,
   playPopSound,
   playTimeoutSound,
+  resumeBanjoIfNeeded,
   startBanjoMusic,
   stopBanjoMusic,
 } from './soundEffects';
@@ -292,6 +293,8 @@ export function CorralCanvas({
     if (!engine || !canvas || finishedRef.current) {
       return;
     }
+
+    resumeBanjoIfNeeded(mutedRef.current);
 
     const rect = canvas.getBoundingClientRect();
     const layout = layoutRef.current;

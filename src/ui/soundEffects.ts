@@ -137,83 +137,67 @@ export function playTimeoutSound(muted: boolean): void {
   }
 }
 
-// Upbeat G-major bluegrass banjo roll pattern (MIDI note frequencies in Hz)
-// Pattern: G-B-D-G-D-B-G-D | C-E-G-C-G-E-C-G | D-F#-A-D-A-F#-D-A | G-B-D-G-E-D-B-G
-const BANJO_PATTERN_HZ: readonly number[] = [
-  196.0, 246.94, 293.66, 392.0, 293.66, 246.94, 196.0, 293.66,
-  261.63, 329.63, 392.0, 523.25, 392.0, 329.63, 261.63, 392.0,
-  293.66, 369.99, 440.0, 587.33, 440.0, 369.99, 293.66, 440.0,
-  196.0, 246.94, 293.66, 392.0, 329.63, 293.66, 246.94, 196.0,
-];
+let banjoAudio: HTMLAudioElement | null = null;
+let banjoWantsPlay = false;
 
-let banjoTimerId: number | null = null;
-let banjoStep = 0;
-
-function playBanjoPluck(ctx: AudioContext, freq: number, accent: boolean): void {
-  const now = ctx.currentTime;
-
-  // Triangle body + filtered sawtooth twang for authentic banjo snap
-  const bodyOsc = ctx.createOscillator();
-  const twangOsc = ctx.createOscillator();
-  const filter = ctx.createBiquadFilter();
-  const gain = ctx.createGain();
-
-  bodyOsc.type = 'triangle';
-  bodyOsc.frequency.setValueAtTime(freq, now);
-
-  twangOsc.type = 'sawtooth';
-  twangOsc.frequency.setValueAtTime(freq * 2, now);
-
-  filter.type = 'bandpass';
-  filter.frequency.setValueAtTime(freq * 3.2, now);
-  filter.Q.setValueAtTime(2.2, now);
-
-  const peak = accent ? 0.065 : 0.042;
-  gain.gain.setValueAtTime(0.001, now);
-  gain.gain.linearRampToValueAtTime(peak, now + 0.008);
-  gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.16);
-
-  bodyOsc.connect(gain);
-  twangOsc.connect(filter);
-  filter.connect(gain);
-  gain.connect(ctx.destination);
-
-  bodyOsc.start(now);
-  twangOsc.start(now);
-  bodyOsc.stop(now + 0.17);
-  twangOsc.stop(now + 0.17);
+function getBanjoAudio(): HTMLAudioElement | null {
+  if (typeof window === 'undefined' || typeof Audio === 'undefined') {
+    return null;
+  }
+  if (!banjoAudio) {
+    banjoAudio = new Audio('/audio/banjo-loop.mp3');
+    banjoAudio.loop = true;
+    banjoAudio.volume = 0.45;
+  }
+  return banjoAudio;
 }
 
-/** Starts looping upbeat banjo-style gameplay music unless muted. */
+/** Starts looping the banjo gameplay MP3 unless muted. */
 export function startBanjoMusic(muted: boolean): void {
-  stopBanjoMusic();
-  if (muted || typeof window === 'undefined') {
+  if (muted) {
+    stopBanjoMusic();
     return;
   }
 
-  banjoStep = 0;
-  const stepMs = 115; // ~130 BPM sixteenth/eighth bluegrass roll
-
-  banjoTimerId = window.setInterval(() => {
-    try {
-      const ctx = getAudioContext();
-      if (!ctx || ctx.state !== 'running') {
-        return;
-      }
-      const freq = BANJO_PATTERN_HZ[banjoStep % BANJO_PATTERN_HZ.length];
-      const accent = banjoStep % 4 === 0;
-      playBanjoPluck(ctx, freq, accent);
-      banjoStep += 1;
-    } catch {
-      // Ignore audio errors.
+  banjoWantsPlay = true;
+  try {
+    const audio = getBanjoAudio();
+    if (!audio) {
+      return;
     }
-  }, stepMs);
+    audio.muted = false;
+    void audio.play().catch(() => {
+      // Autoplay may be blocked until first tap; retried in resumeBanjoIfNeeded().
+    });
+  } catch {
+    // Ignore audio errors.
+  }
 }
 
-/** Stops the looping banjo gameplay music. */
+/** Resumes banjo music on first user gesture if autoplay was initially blocked. */
+export function resumeBanjoIfNeeded(muted: boolean): void {
+  if (muted || !banjoWantsPlay) {
+    return;
+  }
+  try {
+    const audio = getBanjoAudio();
+    if (audio && audio.paused) {
+      void audio.play().catch(() => {});
+    }
+  } catch {
+    // Ignore audio errors.
+  }
+}
+
+/** Stops and rewinds the banjo gameplay MP3. */
 export function stopBanjoMusic(): void {
-  if (banjoTimerId !== null && typeof window !== 'undefined') {
-    window.clearInterval(banjoTimerId);
-    banjoTimerId = null;
+  banjoWantsPlay = false;
+  try {
+    if (banjoAudio) {
+      banjoAudio.pause();
+      banjoAudio.currentTime = 0;
+    }
+  } catch {
+    // Ignore audio errors.
   }
 }
