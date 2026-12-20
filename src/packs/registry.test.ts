@@ -13,16 +13,16 @@ describe('PackRegistry & corePack', () => {
     expect(stages).toHaveLength(10);
 
     const expected = [
-      { id: 1, name: 'Sunny Meadow', count: 10, baseSpeed: 55, jukeRate: 0.25 },
-      { id: 2, name: 'Clover Patch', count: 15, baseSpeed: 65, jukeRate: 0.3 },
-      { id: 3, name: 'Haystack Hollow', count: 20, baseSpeed: 75, jukeRate: 0.35 },
-      { id: 4, name: 'Muddy Creek', count: 22, baseSpeed: 85, jukeRate: 0.5 },
-      { id: 5, name: 'Windmill Ridge', count: 26, baseSpeed: 95, jukeRate: 0.55 },
-      { id: 6, name: 'Stampede Alley', count: 30, baseSpeed: 105, jukeRate: 0.6 },
-      { id: 7, name: 'Thunder Pasture', count: 32, baseSpeed: 115, jukeRate: 0.8 },
-      { id: 8, name: 'Wild Mustang', count: 36, baseSpeed: 125, jukeRate: 0.85 },
-      { id: 9, name: 'Chaos Corral', count: 40, baseSpeed: 135, jukeRate: 0.9 },
-      { id: 10, name: 'The Great Roundup', count: 45, baseSpeed: 145, jukeRate: 1.1 },
+      { id: 1, name: 'Sunny Meadow', count: 12, baseSpeed: 95, jukeRate: 0.45, durationSec: 20 },
+      { id: 2, name: 'Clover Patch', count: 16, baseSpeed: 115, jukeRate: 0.6, durationSec: 20 },
+      { id: 3, name: 'Haystack Hollow', count: 20, baseSpeed: 135, jukeRate: 0.8, durationSec: 22 },
+      { id: 4, name: 'Muddy Creek', count: 24, baseSpeed: 155, jukeRate: 1.0, durationSec: 22 },
+      { id: 5, name: 'Windmill Ridge', count: 28, baseSpeed: 175, jukeRate: 1.2, durationSec: 22 },
+      { id: 6, name: 'Stampede Alley', count: 32, baseSpeed: 195, jukeRate: 1.4, durationSec: 24 },
+      { id: 7, name: 'Thunder Pasture', count: 36, baseSpeed: 215, jukeRate: 1.6, durationSec: 24 },
+      { id: 8, name: 'Wild Mustang', count: 42, baseSpeed: 235, jukeRate: 1.85, durationSec: 24 },
+      { id: 9, name: 'Chaos Corral', count: 48, baseSpeed: 255, jukeRate: 2.1, durationSec: 25 },
+      { id: 10, name: 'The Great Roundup', count: 55, baseSpeed: 280, jukeRate: 2.5, durationSec: 25 },
     ];
 
     stages.forEach((stage, index) => {
@@ -30,7 +30,7 @@ describe('PackRegistry & corePack', () => {
       expect(stage.id).toBe(exp.id);
       expect(stage.name).toBe(exp.name);
       expect(stage.fieldId).toBe('classic_pasture');
-      expect(stage.durationSec).toBe(30);
+      expect(stage.durationSec).toBe(exp.durationSec);
       expect(stage.spawns).toEqual([{ cowTypeId: 'standard', count: exp.count }]);
       expect(stage.baseSpeed).toBe(exp.baseSpeed);
       expect(stage.jukeRate).toBe(exp.jukeRate);

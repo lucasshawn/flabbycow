@@ -53,7 +53,7 @@ describe('CorralEngine', () => {
     );
 
     const cows = [...engine.getSnapshot().cows];
-    expect(cows).toHaveLength(10);
+    expect(cows).toHaveLength(12);
     expect(cows[0].radius).toBe(22);
 
     for (const cow of cows) {
@@ -70,7 +70,7 @@ describe('CorralEngine', () => {
     const snap = engine.getSnapshot();
     expect(snap.status).toBe('cleared');
     expect(snap.stageId).toBe(1);
-    expect(snap.cowsClicked).toBe(10);
+    expect(snap.cowsClicked).toBe(12);
     expect(snap.cowsRemaining).toBe(0);
     expect(snap.cows).toHaveLength(0);
   });
@@ -94,7 +94,7 @@ describe('CorralEngine', () => {
     const snap = engine.getSnapshot();
     expect(snap.status).toBe('timeout');
     expect(snap.timeRemaining).toBe(0);
-    expect(snap.cowsRemaining).toBe(10);
+    expect(snap.cowsRemaining).toBe(12);
 
     // Taps after timeout are ignored
     const cow = snap.cows[0];
