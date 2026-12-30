@@ -63,6 +63,8 @@ textarea {
   width: 100%;
   max-width: 460px;
   height: 100dvh;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
   display: flex;
   flex-direction: column;
   position: relative;
@@ -1075,4 +1077,67 @@ textarea {
   color: var(--barn-wood-dark);
   text-decoration: underline;
   text-underline-offset: 2px;
+}
+
+.corral-countdown-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  z-index: 15;
+}
+
+.corral-countdown-text {
+  font-size: 3.5rem;
+  font-weight: 900;
+  color: #fef08a;
+  text-shadow: 0 4px 0 #451a03, 0 8px 18px rgba(0, 0, 0, 0.55);
+  letter-spacing: 0.04em;
+}
+
+.stage1-hint-pill {
+  position: absolute;
+  bottom: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(36, 25, 17, 0.88);
+  color: #fef3c7;
+  border: 2px solid #fbbf24;
+  border-radius: 999px;
+  padding: 6px 14px;
+  font-size: 0.8rem;
+  font-weight: 800;
+  white-space: nowrap;
+  pointer-events: none;
+  z-index: 14;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+}
+
+.corral-pause-overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(14, 24, 12, 0.78);
+  backdrop-filter: blur(4px);
+  border: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+  z-index: 20;
+}
+
+.corral-pause-title {
+  font-size: 2rem;
+  font-weight: 900;
+  color: #fef3c7;
+}
+
+.corral-pause-sub {
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: #fde68a;
 }

@@ -1,4 +1,4 @@
-import { useEffect, useRef, type PointerEvent as ReactPointerEvent } from 'react';
+import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { CorralEngine, type EngineSnapshot, type EngineStatus } from '../engine/CorralEngine';
 import type { PackRegistry } from '../packs/registry';
 import type { StageDefinition } from '../packs/types';
@@ -109,12 +109,18 @@ export function CorralCanvas({
   const spritesRef = useRef<SpriteAtlas>(EMPTY_ATLAS);
   const particlesRef = useRef<PopParticle[]>([]);
   const finishedRef = useRef(false);
+  const pausedRef = useRef(false);
+  const countdownLeftRef = useRef(1.5);
   const totalTapsRef = useRef(0);
   const finishTimerRef = useRef<number | null>(null);
   const effectsRef = useRef(effects);
   const mutedRef = useRef(muted);
   const onHudUpdateRef = useRef(onHudUpdate);
   const onStageEndRef = useRef(onStageEnd);
+
+  const [isPaused, setIsPaused] = useState(false);
+  const [countdownLabel, setCountdownLabel] = useState<string | null>('3');
+  const [showStage1Hint, setShowStage1Hint] = useState(stage.id === 1);
 
   useEffect(() => {
     effectsRef.current = effects;
@@ -221,7 +227,12 @@ export function CorralCanvas({
     engineRef.current = engine;
     particlesRef.current = [];
     finishedRef.current = false;
+    pausedRef.current = false;
+    countdownLeftRef.current = 1.5;
     totalTapsRef.current = 0;
+    setIsPaused(false);
+    setCountdownLabel('3');
+    setShowStage1Hint(stage.id === 1);
     if (finishTimerRef.current !== null) {
       window.clearTimeout(finishTimerRef.current);
       finishTimerRef.current = null;
@@ -249,13 +260,45 @@ export function CorralCanvas({
 
     let rafId = 0;
     let lastFrameMs = performance.now();
+    let lastCountdownShown: string | null = '3';
+
+    const pauseOnBackground = () => {
+      if (finishedRef.current || pausedRef.current) {
+        return;
+      }
+      pausedRef.current = true;
+      setIsPaused(true);
+      stopBanjoMusic();
+    };
+
+    const handleVisibility = () => {
+      if (document.hidden) {
+        pauseOnBackground();
+      }
+    };
+
+    document.addEventListener('visibilitychange', handleVisibility);
+    window.addEventListener('blur', pauseOnBackground);
 
     const loop = (nowMs: number) => {
       const dt = Math.min(0.05, Math.max(0, (nowMs - lastFrameMs) / 1000));
       lastFrameMs = nowMs;
 
-      engine.update(dt);
-      particlesRef.current = stepParticles(particlesRef.current, dt);
+      if (!pausedRef.current) {
+        if (countdownLeftRef.current > 0) {
+          countdownLeftRef.current = Math.max(0, countdownLeftRef.current - dt);
+          const rem = countdownLeftRef.current;
+          const nextLabel =
+            rem > 1.05 ? '3' : rem > 0.6 ? '2' : rem > 0.15 ? '1' : rem > 0 ? 'GO!' : null;
+          if (nextLabel !== lastCountdownShown) {
+            lastCountdownShown = nextLabel;
+            setCountdownLabel(nextLabel);
+          }
+        } else {
+          engine.update(dt);
+          particlesRef.current = stepParticles(particlesRef.current, dt);
+        }
+      }
 
       const snapshot = engine.getSnapshot();
       const currentSecond = Math.ceil(snapshot.timeRemaining);
@@ -301,6 +344,8 @@ export function CorralCanvas({
 
     return () => {
       cancelAnimationFrame(rafId);
+      document.removeEventListener('visibilitychange', handleVisibility);
+      window.removeEventListener('blur', pauseOnBackground);
       resizeObserver?.disconnect();
       if (finishTimerRef.current !== null) {
         window.clearTimeout(finishTimerRef.current);
@@ -310,10 +355,16 @@ export function CorralCanvas({
     };
   }, [registry, stage, runKey]);
 
+  const handleResume = () => {
+    pausedRef.current = false;
+    setIsPaused(false);
+    startBanjoMusic(mutedRef.current, 0.18);
+  };
+
   const handlePointerDown = (event: ReactPointerEvent<HTMLCanvasElement>) => {
     const engine = engineRef.current;
     const canvas = canvasRef.current;
-    if (!engine || !canvas || finishedRef.current) {
+    if (!engine || !canvas || finishedRef.current || pausedRef.current || countdownLeftRef.current > 0.15) {
       return;
     }
 
@@ -353,6 +404,7 @@ export function CorralCanvas({
     }
 
     playPopSound(mutedRef.current);
+    setShowStage1Hint(false);
     const splashPoints =
       result.collectedPositions && result.collectedPositions.length > 0
         ? result.collectedPositions
@@ -380,6 +432,30 @@ export function CorralCanvas({
         onPointerDown={handlePointerDown}
         aria-label={`Corral field for Stage ${stage.id}: ${stage.name}`}
       />
+
+      {countdownLabel && !isPaused && (
+        <div className="corral-countdown-overlay" aria-live="polite">
+          <span className="corral-countdown-text">{countdownLabel}</span>
+        </div>
+      )}
+
+      {showStage1Hint && !isPaused && (
+        <div className="stage1-hint-pill" aria-live="polite">
+          Tap cows to milk! Near misses spook the herd!
+        </div>
+      )}
+
+      {isPaused && (
+        <button
+          type="button"
+          className="corral-pause-overlay"
+          onClick={handleResume}
+          aria-label="Resume game"
+        >
+          <span className="corral-pause-title">Paused</span>
+          <span className="corral-pause-sub">Tap anywhere to resume</span>
+        </button>
+      )}
     </div>
   );
 }
